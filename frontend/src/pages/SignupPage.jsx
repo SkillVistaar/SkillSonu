@@ -5,24 +5,34 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Mail,
   ShieldCheck,
 } from 'lucide-react'
 import { USER_TYPES } from '../data/userTypes'
+import OtpVerificationBox from '../components/OtpVerificationBox'
 
 const RING_RADIUS_PCT = 38
-const DEMO_OTP = '123456'
+
+function generateDemoOtp() {
+  return String(Math.floor(100000 + Math.random() * 900000))
+}
 
 export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
   const [selectedRole, setSelectedRole] = useState(initialRole)
-  const [step, setStep] = useState('select-role') // 'select-role' | 'verify-email' | 'signup-form' | 'submitted'
+  // 'select-role' | 'verify-email' | 'verify-mobile' | 'signup-form' | 'submitted'
+  const [step, setStep] = useState('select-role')
 
-  // Email & Demo OTP state
+  // Email verification state
   const [email, setEmail] = useState('')
-  const [otpSent, setOtpSent] = useState(false)
-  const [otpInput, setOtpInput] = useState('')
+  const [emailOtpSent, setEmailOtpSent] = useState(false)
+  const [emailDemoOtp, setEmailDemoOtp] = useState('')
   const [emailError, setEmailError] = useState('')
+
+  // Mobile verification state
+  const [mobile, setMobile] = useState('')
+  const [mobileOtpSent, setMobileOtpSent] = useState(false)
+  const [mobileDemoOtp, setMobileDemoOtp] = useState('')
+  const [mobileError, setMobileError] = useState('')
 
   // Role-specific form state
   const [formValues, setFormValues] = useState({})
@@ -35,46 +45,44 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
   const activeRole = USER_TYPES.find((r) => r.id === selectedRole) || USER_TYPES[0]
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const isValidMobile = /^\d{10}$/.test(mobile.trim())
 
-  const resetOtpFlow = () => {
-    setOtpSent(false)
-    setOtpInput('')
+  const resetAllVerification = () => {
+    setEmailOtpSent(false)
+    setEmailDemoOtp('')
     setEmailError('')
+    setMobileOtpSent(false)
+    setMobileDemoOtp('')
+    setMobileError('')
   }
 
   const handleSelectRole = (roleId) => {
     setSelectedRole(roleId)
     setFormValues({})
     setFormError('')
-    resetOtpFlow()
+    resetAllVerification()
   }
 
-  const handleContinueToEmail = () => {
-    resetOtpFlow()
-    setStep('verify-email')
-  }
-
-  const handleSendOtp = (e) => {
+  const handleSendEmailOtp = (e) => {
     e.preventDefault()
     setEmailError('')
     if (!isValidEmail) {
       setEmailError('Please enter a valid email address.')
       return
     }
-    setOtpSent(true)
-    setOtpInput('')
+    setEmailDemoOtp(generateDemoOtp())
+    setEmailOtpSent(true)
   }
 
-  const handleVerifyOtp = (e) => {
+  const handleSendMobileOtp = (e) => {
     e.preventDefault()
-    setEmailError('')
-    if (otpInput.trim() !== DEMO_OTP) {
-      setEmailError(`Invalid OTP. Please enter demo OTP ${DEMO_OTP}.`)
+    setMobileError('')
+    if (!isValidMobile) {
+      setMobileError('Please enter a valid 10-digit mobile number.')
       return
     }
-    setFormValues({ email: email.trim() })
-    setFormError('')
-    setStep('signup-form')
+    setMobileDemoOtp(generateDemoOtp())
+    setMobileOtpSent(true)
   }
 
   const handleSubmitForm = (e) => {
@@ -97,7 +105,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     setStep('submitted')
   }
 
-  // Step 1: Circular User-Type Selector (start of every signup page)
+  // Step 1: Circular User-Type Selector
   if (step === 'select-role') {
     return (
       <div className="px-4 py-10 sm:py-14 max-w-lg mx-auto w-full flex-1 flex items-center justify-center">
@@ -111,7 +119,6 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             SignUp to SkillVistaar
           </h1>
 
-          {/* Circular Role Selector */}
           <div className="relative w-[290px] h-[290px] sm:w-[330px] sm:h-[330px] my-8">
             <div className="absolute inset-[12%] rounded-full border-2 border-dashed border-slate-200 pointer-events-none" />
 
@@ -154,7 +161,10 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
           <button
             type="button"
-            onClick={handleContinueToEmail}
+            onClick={() => {
+              resetAllVerification()
+              setStep('verify-email')
+            }}
             className="w-full py-3.5 px-5 rounded-xl bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
           >
             <span>Continue to Email Verification</span>
@@ -175,7 +185,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     )
   }
 
-  // Step 2: Email & Demo OTP Verification (common start for every role's signup form)
+  // Step 2: Verify Email Address + Demo OTP
   if (step === 'verify-email') {
     return (
       <div className="px-4 py-10 sm:py-14 max-w-lg mx-auto w-full flex-1 flex items-center justify-center">
@@ -199,7 +209,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             <button
               type="button"
               onClick={() => {
-                resetOtpFlow()
+                resetAllVerification()
                 setStep('select-role')
               }}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors"
@@ -215,31 +225,32 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             </div>
           )}
 
-          {!otpSent ? (
-            <form onSubmit={handleSendOtp} className="mt-5 space-y-5">
-              <div>
-                <label
-                  htmlFor="verify-email"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2"
-                >
-                  Email Address <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    id="verify-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                      setEmailError('')
-                    }}
-                    placeholder="e.g. yourname@example.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
+          <div className="mt-5">
+            <label
+              htmlFor="verify-email"
+              className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2"
+            >
+              Email Address <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="verify-email"
+                type="email"
+                disabled={emailOtpSent}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setEmailError('')
+                }}
+                placeholder="e.g. yourname@example.com"
+                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+          </div>
 
+          {!emailOtpSent ? (
+            <form onSubmit={handleSendEmailOtp} className="mt-5">
               <button
                 type="submit"
                 disabled={!isValidEmail}
@@ -254,70 +265,139 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleVerifyOtp} className="mt-5 space-y-5">
-              <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200/80 text-xs text-blue-900 flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium">
-                    Verification code sent to <span className="font-semibold">{email}</span>
-                  </p>
-                  <p className="mt-0.5 text-blue-700">
-                    Demo OTP: <span className="font-mono font-bold tracking-wider">{DEMO_OTP}</span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={resetOtpFlow}
-                  className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline shrink-0"
-                >
-                  Change
-                </button>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="otp-code"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2"
-                >
-                  Enter 6-Digit OTP <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    id="otp-code"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpInput}
-                    onChange={(e) => {
-                      setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))
-                      setEmailError('')
-                    }}
-                    placeholder="Enter 123456"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm font-mono tracking-widest text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={otpInput.length !== 6}
-                className={`w-full py-3.5 px-5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
-                  otpInput.length === 6
-                    ? 'bg-[#0b132b] hover:bg-[#152042] text-white shadow-sm cursor-pointer'
-                    : 'bg-slate-300 text-white cursor-not-allowed'
-                }`}
-              >
-                <span>Verify &amp; Continue</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
+            <OtpVerificationBox
+              targetLabel={email.trim()}
+              targetIcon="mail"
+              changeLabel="Change Email"
+              verifyButtonText="Verify Email & Continue"
+              demoOtp={emailDemoOtp}
+              onChangeTarget={() => {
+                setEmailOtpSent(false)
+                setEmailDemoOtp('')
+                setEmailError('')
+              }}
+              onResend={() => setEmailDemoOtp(generateDemoOtp())}
+              onVerified={() => {
+                setMobileOtpSent(false)
+                setMobileDemoOtp('')
+                setMobileError('')
+                setStep('verify-mobile')
+              }}
+            />
           )}
         </div>
       </div>
     )
   }
 
-  // Step 4: Confirmation Screen
+  // Step 3: Enter Mobile Phone + Demo OTP
+  if (step === 'verify-mobile') {
+    return (
+      <div className="px-4 py-10 sm:py-14 max-w-lg mx-auto w-full flex-1 flex items-center justify-center">
+        <div className="w-full bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-sm">
+          <div className="flex flex-col items-center text-center">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-xs font-medium text-slate-600">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+              <span>Unified National Skill Portal SignUp</span>
+            </div>
+
+            <h1 className="mt-4 text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
+              SignUp to SkillVistaar
+            </h1>
+
+            <p className="mt-3 text-base font-semibold text-slate-800">
+              Enter Mobile Phone
+            </p>
+          </div>
+
+          {/* Verified Email Banner */}
+          <div className="mt-6 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-300/80 flex items-center gap-2 text-xs font-medium text-emerald-800">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="truncate">
+              Email Verified: <span className="font-semibold">{email.trim()}</span>
+            </span>
+          </div>
+
+          {mobileError && (
+            <div className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              {mobileError}
+            </div>
+          )}
+
+          <div className="mt-5">
+            <label
+              htmlFor="verify-mobile"
+              className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2"
+            >
+              Mobile Phone Number <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative flex items-center">
+              <span className="absolute left-3.5 text-sm font-semibold text-slate-700 select-none">
+                +91
+              </span>
+              <input
+                id="verify-mobile"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                disabled={mobileOtpSent}
+                value={mobile}
+                onChange={(e) => {
+                  setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  setMobileError('')
+                }}
+                placeholder="9876543210"
+                className="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 disabled:bg-slate-50 disabled:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            {!mobileOtpSent && (
+              <p className="mt-2 text-xs text-slate-500">
+                We will send a 6-digit SMS verification code to verify your mobile identity.
+              </p>
+            )}
+          </div>
+
+          {!mobileOtpSent ? (
+            <form onSubmit={handleSendMobileOtp} className="mt-5">
+              <button
+                type="submit"
+                disabled={!isValidMobile}
+                className={`w-full py-3.5 px-5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
+                  isValidMobile
+                    ? 'bg-[#0b132b] hover:bg-[#152042] text-white shadow-sm cursor-pointer'
+                    : 'bg-slate-300 text-white cursor-not-allowed'
+                }`}
+              >
+                <span>Send Verification Code</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+          ) : (
+            <OtpVerificationBox
+              targetLabel={`+91 ${mobile.trim()}`}
+              targetIcon="phone"
+              changeLabel="Change Number"
+              verifyButtonText="Verify Mobile & Continue"
+              demoOtp={mobileDemoOtp}
+              onChangeTarget={() => {
+                setMobileOtpSent(false)
+                setMobileDemoOtp('')
+                setMobileError('')
+              }}
+              onResend={() => setMobileDemoOtp(generateDemoOtp())}
+              onVerified={() => {
+                setFormValues({ email: email.trim(), mobile: `+91 ${mobile.trim()}` })
+                setFormError('')
+                setStep('signup-form')
+              }}
+            />
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Step 5: Confirmation Screen
   if (step === 'submitted') {
     return (
       <div className="px-4 py-14 max-w-md mx-auto w-full">
@@ -330,7 +410,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
           </h2>
           <p className="mt-2 text-sm text-slate-600">
             Your <span className="font-medium text-blue-600">{activeRole.name}</span> signup for{' '}
-            <span className="font-medium text-slate-900">{email}</span> has been recorded.
+            <span className="font-medium text-slate-900">{email}</span> (+91 {mobile}) has been recorded.
           </p>
 
           <div className="mt-6 flex flex-col gap-2">
@@ -345,7 +425,8 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
               type="button"
               onClick={() => {
                 setEmail('')
-                resetOtpFlow()
+                setMobile('')
+                resetAllVerification()
                 setFormValues({})
                 setStep('select-role')
               }}
@@ -359,7 +440,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     )
   }
 
-  // Step 3: Role-Specific Signup Form (after Email + OTP verification)
+  // Step 4: Role-Specific Signup Form (after Email + Mobile OTP verification)
   const ActiveIcon = activeRole.icon
   const roleSpecificFields = activeRole.fields.filter((f) => f.name !== 'email')
 
@@ -367,11 +448,11 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     <div className="px-4 py-10 sm:py-14 max-w-lg mx-auto w-full">
       <button
         type="button"
-        onClick={() => setStep('verify-email')}
+        onClick={() => setStep('verify-mobile')}
         className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900 mb-5 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to Email Verification</span>
+        <span>Back to Mobile Verification</span>
       </button>
 
       <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
@@ -389,12 +470,16 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
           </div>
         </div>
 
-        {/* Verified Email Pill */}
-        <div className="mt-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-800">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>
-            Verified email: <span className="font-semibold">{email}</span>
-          </span>
+        {/* Verified Email & Mobile Pills */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-800 truncate">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate font-medium">{email.trim()}</span>
+          </div>
+          <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-800 truncate">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate font-medium">+91 {mobile.trim()}</span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmitForm} className="mt-5 space-y-4">
