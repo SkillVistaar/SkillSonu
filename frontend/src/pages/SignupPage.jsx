@@ -11,6 +11,7 @@ import {
 import { USER_TYPES } from '../data/userTypes'
 import OtpVerificationBox from '../components/OtpVerificationBox'
 import SkillCalendar from '../components/SkillCalendar'
+import TerritorySelector from '../components/TerritorySelector'
 import {
   ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
@@ -113,6 +114,14 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
     const roleFields = activeRole.fields.filter((f) => f.name !== 'email')
     for (const field of roleFields) {
+      if (field.type === 'territory') {
+        const terr = formValues[field.name] || {}
+        if (field.required && (!terr.state || !terr.district || !terr.block)) {
+          setFormError(`Please select State, District, and Local Block for ${field.label}.`)
+          return
+        }
+        continue
+      }
       const val = (formValues[field.name] || '').trim()
       if (field.required && !val) {
         setFormError(`Please enter ${field.label}.`)
@@ -605,6 +614,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
           {roleSpecificFields.map((field) => {
             const isPassword = field.type === 'password'
             const isDate = field.type === 'date'
+            const isTerritory = field.type === 'territory'
             return (
               <div key={field.name}>
                 <label
@@ -613,7 +623,18 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                 >
                   {field.label}
                 </label>
-                {isDate ? (
+                {isTerritory ? (
+                  <TerritorySelector
+                    value={formValues[field.name] || {}}
+                    onChange={(val) => {
+                      setFormValues((prev) => ({
+                        ...prev,
+                        [field.name]: val,
+                      }))
+                      setFormError('')
+                    }}
+                  />
+                ) : isDate ? (
                   <SkillCalendar
                     id={field.name}
                     value={formValues[field.name] || ''}
