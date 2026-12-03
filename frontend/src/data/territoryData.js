@@ -206,3 +206,4 @@ export function getBlocksForDistrict(state, district) {
   if (!state || !district || !TERRITORY_DATA[state]?.[district]) return []
   return [...TERRITORY_DATA[state][district]].sort()
 }
+
