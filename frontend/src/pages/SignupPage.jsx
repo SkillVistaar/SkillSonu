@@ -10,6 +10,15 @@ import {
 } from 'lucide-react'
 import { USER_TYPES } from '../data/userTypes'
 import OtpVerificationBox from '../components/OtpVerificationBox'
+import {
+  ROLE_USERNAME_PREFIX,
+  formatUnifiedUsername,
+  isUsernameAvailable,
+  normalizeHandle,
+  registerUnifiedUsername,
+  suggestAvailableHandles,
+  validateHandle,
+} from '../utils/usernameSystem'
 
 const RING_RADIUS_PCT = 38
 
@@ -35,6 +44,8 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
   const [mobileError, setMobileError] = useState('')
 
   // Role-specific form state
+  const [usernameHandle, setUsernameHandle] = useState('')
+  const [claimedUsername, setClaimedUsername] = useState('')
   const [formValues, setFormValues] = useState({})
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState('')
@@ -89,6 +100,16 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     e.preventDefault()
     setFormError('')
 
+    const handleCheck = validateHandle(usernameHandle)
+    if (!handleCheck.valid) {
+      setFormError(handleCheck.error)
+      return
+    }
+    if (!isUsernameAvailable(selectedRole, usernameHandle)) {
+      setFormError('That unified username is already taken. Please choose another.')
+      return
+    }
+
     const roleFields = activeRole.fields.filter((f) => f.name !== 'email')
     for (const field of roleFields) {
       const val = (formValues[field.name] || '').trim()
@@ -102,6 +123,8 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
       }
     }
 
+    const registered = registerUnifiedUsername(selectedRole, usernameHandle)
+    setClaimedUsername(registered)
     setStep('submitted')
   }
 
@@ -386,6 +409,10 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
               }}
               onResend={() => setMobileDemoOtp(generateDemoOtp())}
               onVerified={() => {
+                const emailSeed = email.split('@')[0] || activeRole.id
+                const suggestions = suggestAvailableHandles(emailSeed, selectedRole)
+                setUsernameHandle(suggestions[0] || '')
+                setClaimedUsername('')
                 setFormValues({ email: email.trim(), mobile: `+91 ${mobile.trim()}` })
                 setFormError('')
                 setStep('signup-form')
@@ -408,7 +435,12 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
           <h2 className="text-xl font-bold text-slate-900">
             {activeRole.name} Account Created
           </h2>
-          <p className="mt-2 text-sm text-slate-600">
+          {claimedUsername && (
+            <div className="mt-3 inline-flex items-center px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-sm font-mono font-semibold text-blue-700">
+              {claimedUsername}
+            </div>
+          )}
+          <p className="mt-3 text-sm text-slate-600">
             Your <span className="font-medium text-blue-600">{activeRole.name}</span> signup for{' '}
             <span className="font-medium text-slate-900">{email}</span> (+91 {mobile}) has been recorded.
           </p>
@@ -426,6 +458,8 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
               onClick={() => {
                 setEmail('')
                 setMobile('')
+                setUsernameHandle('')
+                setClaimedUsername('')
                 resetAllVerification()
                 setFormValues({})
                 setStep('select-role')
@@ -443,6 +477,14 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
   // Step 4: Role-Specific Signup Form (after Email + Mobile OTP verification)
   const ActiveIcon = activeRole.icon
   const roleSpecificFields = activeRole.fields.filter((f) => f.name !== 'email')
+  const rolePrefix = ROLE_USERNAME_PREFIX[selectedRole] || 'user'
+  const handleStatus = validateHandle(usernameHandle)
+  const handleAvailable = handleStatus.valid && isUsernameAvailable(selectedRole, usernameHandle)
+  const organizedUsername = formatUnifiedUsername(selectedRole, usernameHandle)
+  const handleSuggestions = suggestAvailableHandles(
+    formValues.fullName || formValues.companyName || formValues.instituteName || formValues.departmentName || email.split('@')[0],
+    selectedRole
+  )
 
   return (
     <div className="px-4 py-10 sm:py-14 max-w-lg mx-auto w-full">
@@ -488,6 +530,76 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
               {formError}
             </div>
           )}
+
+          {/* Unified Username Picker */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="unified-username"
+                className="block text-[11px] font-bold uppercase tracking-wider text-slate-700"
+              >
+                Unified Username <span className="text-rose-500">*</span>
+              </label>
+              {usernameHandle && (
+                <span
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                    handleAvailable
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  {handleAvailable
+                    ? 'Available'
+                    : handleStatus.valid
+                    ? 'Already taken'
+                    : 'Invalid'}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+              <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-xs font-mono font-semibold text-blue-700 select-none">
+                @{rolePrefix}.
+              </span>
+              <input
+                id="unified-username"
+                type="text"
+                value={usernameHandle}
+                onChange={(e) => {
+                  setUsernameHandle(normalizeHandle(e.target.value))
+                  setFormError('')
+                }}
+                placeholder="your_handle"
+                className="w-full px-3 py-2.5 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>
+                Organized ID:{' '}
+                <span className="font-mono font-semibold text-slate-800">{organizedUsername}</span>
+              </span>
+            </div>
+
+            {handleSuggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-[11px] text-slate-500">Suggestions:</span>
+                {handleSuggestions.map((sug) => (
+                  <button
+                    key={sug}
+                    type="button"
+                    onClick={() => {
+                      setUsernameHandle(sug)
+                      setFormError('')
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-blue-300 text-[11px] font-mono text-slate-700 hover:text-blue-700 transition-colors"
+                  >
+                    @{rolePrefix}.{sug}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {roleSpecificFields.map((field) => {
             const isPassword = field.type === 'password'
