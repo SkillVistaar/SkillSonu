@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { USER_TYPES } from '../data/userTypes'
 import OtpVerificationBox from '../components/OtpVerificationBox'
+import SkillCalendar from '../components/SkillCalendar'
 import {
   ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
@@ -603,6 +604,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
           {roleSpecificFields.map((field) => {
             const isPassword = field.type === 'password'
+            const isDate = field.type === 'date'
             return (
               <div key={field.name}>
                 <label
@@ -611,31 +613,48 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                 >
                   {field.label}
                 </label>
-                <div className="relative">
-                  <input
+                {isDate ? (
+                  <SkillCalendar
                     id={field.name}
-                    type={isPassword && showPassword ? 'text' : field.type}
                     value={formValues[field.name] || ''}
-                    onChange={(e) =>
+                    onChange={(val) => {
                       setFormValues((prev) => ({
                         ...prev,
-                        [field.name]: e.target.value,
+                        [field.name]: val,
                       }))
-                    }
+                      setFormError('')
+                    }}
                     placeholder={field.placeholder}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    minDate={field.minDate}
+                    maxDate={field.maxDate}
                   />
-                  {isPassword && (
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  )}
-                </div>
+                ) : (
+                  <div className="relative">
+                    <input
+                      id={field.name}
+                      type={isPassword && showPassword ? 'text' : field.type}
+                      value={formValues[field.name] || ''}
+                      onChange={(e) =>
+                        setFormValues((prev) => ({
+                          ...prev,
+                          [field.name]: e.target.value,
+                        }))
+                      }
+                      placeholder={field.placeholder}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                    {isPassword && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )
           })}
