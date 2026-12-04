@@ -9,7 +9,7 @@ const ADMIN_ACCOUNT = {
   username: 'skillvistaar',
   email: 'skillvistaar@gmail.com',
   mobile: '9572182088',
-  password: import.meta.env.VITE_ADMIN_PASSWORD || 'SkillVistaar@2026',
+  password: import.meta.env.VITE_ADMIN_PASSWORD || 'Sonu@9572182088',
   status: 'Active',
   profile: {
     fullName: 'SkillVistaar Central Command',
