@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { Database, Layers, School } from 'lucide-react'
 import LandingPage from './pages/LandingPage'
+import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import AdminRegistryDashboard from './pages/AdminRegistryDashboard'
 import AdminSchoolRegistryDashboard from './pages/AdminSchoolRegistryDashboard'
 
 function getViewFromHash() {
   if (window.location.hash === '#signup') return 'signup'
+  if (window.location.hash === '#login') return 'login'
   if (window.location.hash === '#admin-registry') return 'admin-registry'
   if (window.location.hash === '#school-registry') return 'school-registry'
   return 'landing'
@@ -28,6 +30,12 @@ export default function App() {
     setSelectedRole(role)
     setView('signup')
     window.location.hash = 'signup'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const navigateToLogin = () => {
+    setView('login')
+    window.location.hash = 'login'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -101,13 +109,22 @@ export default function App() {
                 Home
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => navigateToSignup('candidate')}
-                className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
-              >
-                Sign Up
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={navigateToLogin}
+                  className="px-3.5 py-2 rounded-lg border border-surface-300 bg-white hover:bg-surface-100 text-surface-800 text-xs sm:text-sm font-medium transition-colors"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToSignup('candidate')}
+                  className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
+                >
+                  Sign Up
+                </button>
+              </>
             )}
           </nav>
         </div>
@@ -118,6 +135,12 @@ export default function App() {
         {view === 'signup' ? (
           <SignupPage
             initialRole={selectedRole}
+            onBackHome={navigateToLanding}
+            onNavigateLogin={navigateToLogin}
+          />
+        ) : view === 'login' ? (
+          <LoginPage
+            onNavigateSignup={() => navigateToSignup('candidate')}
             onBackHome={navigateToLanding}
           />
         ) : view === 'admin-registry' ? (

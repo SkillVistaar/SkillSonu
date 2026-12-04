@@ -23,6 +23,7 @@ import {
   suggestAvailableHandles,
   validateHandle,
 } from '../utils/usernameSystem'
+import { saveUserAccount } from '../utils/authStore'
 
 const RING_RADIUS_PCT = 38
 
@@ -30,7 +31,7 @@ function generateDemoOtp() {
   return String(Math.floor(100000 + Math.random() * 900000))
 }
 
-export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
+export default function SignupPage({ initialRole = 'candidate', onBackHome, onNavigateLogin }) {
   const [selectedRole, setSelectedRole] = useState(initialRole)
   // 'select-role' | 'verify-email' | 'verify-mobile' | 'signup-form' | 'submitted'
   const [step, setStep] = useState('select-role')
@@ -143,6 +144,15 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
     }
 
     const registered = registerUnifiedUsername(selectedRole, usernameHandle)
+    saveUserAccount({
+      role: selectedRole,
+      roleName: activeRole.name,
+      username: registered,
+      email: email.trim(),
+      mobile: mobile.trim(),
+      password: formValues.password || '',
+      profile: formValues,
+    })
     setClaimedUsername(registered)
     setStep('submitted')
   }
@@ -465,10 +475,19 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
           </p>
 
           <div className="mt-6 flex flex-col gap-2">
+            {onNavigateLogin && (
+              <button
+                type="button"
+                onClick={onNavigateLogin}
+                className="w-full py-2.5 rounded-xl bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-medium transition-colors"
+              >
+                Sign In to Workspace
+              </button>
+            )}
             <button
               type="button"
               onClick={onBackHome}
-              className="w-full py-2.5 rounded-xl bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-medium transition-colors"
+              className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 transition-colors"
             >
               Back to Home
             </button>
