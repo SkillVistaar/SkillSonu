@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Database, Layers } from 'lucide-react'
+import { Database, Layers, School } from 'lucide-react'
 import LandingPage from './pages/LandingPage'
 import SignupPage from './pages/SignupPage'
 import AdminRegistryDashboard from './pages/AdminRegistryDashboard'
+import AdminSchoolRegistryDashboard from './pages/AdminSchoolRegistryDashboard'
 
 function getViewFromHash() {
   if (window.location.hash === '#signup') return 'signup'
   if (window.location.hash === '#admin-registry') return 'admin-registry'
+  if (window.location.hash === '#school-registry') return 'school-registry'
   return 'landing'
 }
 
@@ -32,6 +34,12 @@ export default function App() {
   const navigateToAdminRegistry = () => {
     setView('admin-registry')
     window.location.hash = 'admin-registry'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const navigateToSchoolRegistry = () => {
+    setView('school-registry')
+    window.location.hash = 'school-registry'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -70,7 +78,19 @@ export default function App() {
               }`}
             >
               <Database className="w-3.5 h-3.5" />
-              <span>Institution Registry</span>
+              <span>College Registry</span>
+            </button>
+            <button
+              type="button"
+              onClick={navigateToSchoolRegistry}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                view === 'school-registry'
+                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                  : 'text-surface-600 hover:text-surface-900 hover:bg-surface-100'
+              }`}
+            >
+              <School className="w-3.5 h-3.5" />
+              <span>School Registry</span>
             </button>
             {view !== 'landing' ? (
               <button
@@ -102,6 +122,8 @@ export default function App() {
           />
         ) : view === 'admin-registry' ? (
           <AdminRegistryDashboard />
+        ) : view === 'school-registry' ? (
+          <AdminSchoolRegistryDashboard />
         ) : (
           <LandingPage onNavigateSignup={navigateToSignup} />
         )}

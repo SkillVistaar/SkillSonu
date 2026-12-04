@@ -328,3 +328,4 @@ export function checkUniversityEligibility(university) {
   }
   return { eligible: true, reason: 'Verified government affiliating authority.' }
 }
+

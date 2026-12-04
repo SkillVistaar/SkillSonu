@@ -25,3 +25,4 @@ uvicorn app.main:app --reload --port 8000
 Upload CSV files via `POST /api/admin/import?source_name=AISHE` with columns:
 `official_name`, `aishe_code`, `affiliated_university_name`, `state`, `district`.
 Uncertain or ineligible records are automatically routed to `institution_pending_reviews` rather than polluting the verified registry.
+

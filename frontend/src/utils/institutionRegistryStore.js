@@ -178,3 +178,4 @@ export function detectDuplicatesInRegistry(institutions) {
   }
   return groups
 }
+

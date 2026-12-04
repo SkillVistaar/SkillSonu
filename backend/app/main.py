@@ -6,8 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import models
+from app import models, school_models
 from app.database import Base, engine, get_db
+from app.routers import schools as schools_router
 from app.services.affiliation_rules import (
     evaluate_affiliation_eligibility,
     find_duplicate_institution,
@@ -18,9 +19,11 @@ from app.services.importer import import_csv_bytes
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="SkillVistaar Unified India Educational Institution Master Registry",
+    title="SkillVistaar Unified India Educational Institution & School Master Registry",
     version="1.0.0",
 )
+
+app.include_router(schools_router.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -192,3 +195,4 @@ def registry_stats(db: Session = Depends(get_db)):
         "new_requests": db.query(models.InstitutionNewRequest).count(),
         "open_duplicates": db.query(models.InstitutionDuplicateCandidate).filter(models.InstitutionDuplicateCandidate.status == "Open").count(),
     }
+

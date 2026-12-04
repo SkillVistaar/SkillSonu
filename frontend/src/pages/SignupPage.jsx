@@ -13,6 +13,7 @@ import OtpVerificationBox from '../components/OtpVerificationBox'
 import SkillCalendar from '../components/SkillCalendar'
 import TerritorySelector from '../components/TerritorySelector'
 import InstitutionSearchPicker from '../components/InstitutionSearchPicker'
+import SchoolSearchPicker from '../components/SchoolSearchPicker'
 import {
   ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
@@ -115,9 +116,9 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
     const roleFields = activeRole.fields.filter((f) => f.name !== 'email')
     for (const field of roleFields) {
-      if (field.type === 'institution_search') {
+      if (field.type === 'institution_search' || field.type === 'school_search') {
         if (field.required && !formValues[field.name]?.officialName) {
-          setFormError('Please select your institution from the Master Database or submit a new institution request.')
+          setFormError('Please select your institution/school from the Master Database or submit a new request.')
           return
         }
         continue
@@ -625,6 +626,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             const isTerritory = field.type === 'territory'
             const isSelect = field.type === 'select'
             const isInstitutionSearch = field.type === 'institution_search'
+            const isSchoolSearch = field.type === 'school_search'
             return (
               <div key={field.name}>
                 <label
@@ -634,7 +636,24 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                   {field.label}
                   {field.required && <span className="text-rose-500 ml-0.5">*</span>}
                 </label>
-                {isInstitutionSearch ? (
+                {isSchoolSearch ? (
+                  <SchoolSearchPicker
+                    selectedSchool={formValues[field.name] || null}
+                    requesterEmail={email.trim()}
+                    onSelectSchool={(sch) => {
+                      setFormValues((prev) => ({
+                        ...prev,
+                        [field.name]: sch,
+                        territory: {
+                          state: sch.state || prev.territory?.state || '',
+                          district: sch.district || prev.territory?.district || '',
+                          block: prev.territory?.block || '',
+                        },
+                      }))
+                      setFormError('')
+                    }}
+                  />
+                ) : isInstitutionSearch ? (
                   <InstitutionSearchPicker
                     selectedInstitution={formValues[field.name] || null}
                     requesterEmail={email.trim()}

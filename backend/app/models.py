@@ -316,3 +316,4 @@ class InstitutionDuplicateCandidate(Base):
     confidence = Column(Float, default=0.8)
     status = Column(String(40), default="Open", index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
