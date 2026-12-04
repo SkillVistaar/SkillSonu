@@ -4,6 +4,20 @@
  * Candidate, Employer, Institute, Trainer (Teachers), and Government.
  */
 
+import {
+  COLLEGE_CATEGORIES,
+  COLLEGE_OWNERSHIPS,
+  COLLEGES_DIRECTORY,
+  GROUPED_COLLEGES,
+} from './collegesDirectory'
+
+export {
+  COLLEGE_CATEGORIES,
+  COLLEGE_OWNERSHIPS,
+  COLLEGES_DIRECTORY,
+  GROUPED_COLLEGES,
+}
+
 export const INDUSTRY_SECTORS = [
   'Agriculture & Allied Activities',
   'Apparel, Made-Ups & Home Furnishing',
@@ -367,6 +381,7 @@ export const USER_ROLE_MASTER_DATA = {
     experienceBands: EXPERIENCE_BANDS,
     trainingDeliveryModes: TRAINING_DELIVERY_MODES,
     languages: LANGUAGES,
+    colleges: GROUPED_COLLEGES,
   },
   employer: {
     industrySectors: INDUSTRY_SECTORS,
@@ -407,3 +422,4 @@ export const USER_ROLE_MASTER_DATA = {
 export function getMasterListsForRole(roleId) {
   return USER_ROLE_MASTER_DATA[roleId] || {}
 }
+
