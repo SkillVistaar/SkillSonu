@@ -3,16 +3,20 @@ import { Layers } from 'lucide-react'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
+import AdminDashboard from './pages/AdminDashboard'
+import { clearActiveSession, getActiveSession } from './utils/authStore'
 
 function getViewFromHash() {
   if (window.location.hash === '#signup') return 'signup'
   if (window.location.hash === '#login') return 'login'
+  if (window.location.hash === '#admin') return 'admin'
   return 'landing'
 }
 
 export default function App() {
   const [view, setView] = useState(getViewFromHash)
   const [selectedRole, setSelectedRole] = useState('candidate')
+  const [activeSession, setActiveSession] = useState(() => getActiveSession())
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -39,6 +43,23 @@ export default function App() {
     setView('landing')
     window.location.hash = ''
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  if (
+    (view === 'admin' || (view === 'login' && activeSession?.role === 'admin')) &&
+    activeSession?.role === 'admin'
+  ) {
+    return (
+      <AdminDashboard
+        adminUser={activeSession}
+        onSignOut={() => {
+          clearActiveSession()
+          setActiveSession(null)
+          navigateToLanding()
+        }}
+        onBackPortal={navigateToLanding}
+      />
+    )
   }
 
   return (
@@ -102,6 +123,13 @@ export default function App() {
           <LoginPage
             onNavigateSignup={() => navigateToSignup('candidate')}
             onBackHome={navigateToLanding}
+            onAuthChange={(user) => {
+              setActiveSession(user)
+              if (user?.role === 'admin') {
+                setView('admin')
+                window.location.hash = 'admin'
+              }
+            }}
           />
         ) : (
           <LandingPage onNavigateSignup={navigateToSignup} />

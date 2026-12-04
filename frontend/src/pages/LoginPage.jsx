@@ -14,8 +14,9 @@ import {
   clearActiveSession,
   getActiveSession,
 } from '../utils/authStore'
+import AdminDashboard from './AdminDashboard'
 
-export default function LoginPage({ onNavigateSignup, onBackHome }) {
+export default function LoginPage({ onNavigateSignup, onBackHome, onAuthChange }) {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [rememberDevice, setRememberDevice] = useState(true)
@@ -35,6 +36,7 @@ export default function LoginPage({ onNavigateSignup, onBackHome }) {
       return
     }
     setSessionUser(result.user)
+    if (onAuthChange) onAuthChange(result.user)
   }
 
   const handleSignOut = () => {
@@ -42,6 +44,18 @@ export default function LoginPage({ onNavigateSignup, onBackHome }) {
     setSessionUser(null)
     setPassword('')
     setError('')
+    if (onAuthChange) onAuthChange(null)
+  }
+
+  // Hardcore Super Admin Dashboard
+  if (sessionUser?.role === 'admin') {
+    return (
+      <AdminDashboard
+        adminUser={sessionUser}
+        onSignOut={handleSignOut}
+        onBackPortal={onBackHome}
+      />
+    )
   }
 
   // Authenticated Workspace View

@@ -1,6 +1,23 @@
 const ACCOUNTS_KEY = 'sv_user_accounts'
 const SESSION_KEY = 'sv_active_session'
 
+// Login-only Super Admin account (no signup)
+const ADMIN_ACCOUNT = {
+  id: 'ADMIN-SKILLVISTAAR-01',
+  role: 'admin',
+  roleName: 'Super Admin',
+  username: 'skillvistaar',
+  email: 'skillvistaar@gmail.com',
+  mobile: '9572182088',
+  password: import.meta.env.VITE_ADMIN_PASSWORD || 'SkillVistaar@2026',
+  status: 'Active',
+  profile: {
+    fullName: 'SkillVistaar Central Command',
+    designation: 'Platform Super Administrator',
+  },
+  createdAt: '2026-01-01T00:00:00Z',
+}
+
 function readAccounts() {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY)
@@ -72,7 +89,7 @@ export function authenticateUser(identifier, password, remember = true) {
   const idWithAt = idLower.startsWith('@') ? idLower : `@${idLower}`
   const idPhone = normalizePhone(rawId)
 
-  const accounts = readAccounts()
+  const accounts = [ADMIN_ACCOUNT, ...readAccounts()]
   const matched = accounts.find((acc) => {
     const emailMatch = acc.email && acc.email === idLower
     const usernameMatch =
@@ -135,5 +152,17 @@ export function clearActiveSession() {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function getAllRegisteredUsers() {
+  return readAccounts()
+}
+
+export function updateUserAccountStatus(userId, nextStatus) {
+  const updated = readAccounts().map((acc) =>
+    acc.id === userId ? { ...acc, status: nextStatus } : acc
+  )
+  writeAccounts(updated)
+  return updated
 }
 
