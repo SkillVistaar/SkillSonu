@@ -1,17 +1,22 @@
 import { useState, useEffect } from 'react'
-import { Layers } from 'lucide-react'
+import { Database, Layers } from 'lucide-react'
 import LandingPage from './pages/LandingPage'
 import SignupPage from './pages/SignupPage'
+import AdminRegistryDashboard from './pages/AdminRegistryDashboard'
+
+function getViewFromHash() {
+  if (window.location.hash === '#signup') return 'signup'
+  if (window.location.hash === '#admin-registry') return 'admin-registry'
+  return 'landing'
+}
 
 export default function App() {
-  const [view, setView] = useState(() =>
-    window.location.hash === '#signup' ? 'signup' : 'landing'
-  )
+  const [view, setView] = useState(getViewFromHash)
   const [selectedRole, setSelectedRole] = useState('candidate')
 
   useEffect(() => {
     const handleHashChange = () => {
-      setView(window.location.hash === '#signup' ? 'signup' : 'landing')
+      setView(getViewFromHash())
     }
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
@@ -21,6 +26,12 @@ export default function App() {
     setSelectedRole(role)
     setView('signup')
     window.location.hash = 'signup'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const navigateToAdminRegistry = () => {
+    setView('admin-registry')
+    window.location.hash = 'admin-registry'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -48,12 +59,24 @@ export default function App() {
             </span>
           </button>
 
-          <nav className="flex items-center gap-3">
-            {view === 'signup' ? (
+          <nav className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={navigateToAdminRegistry}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                view === 'admin-registry'
+                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                  : 'text-surface-600 hover:text-surface-900 hover:bg-surface-100'
+              }`}
+            >
+              <Database className="w-3.5 h-3.5" />
+              <span>Institution Registry</span>
+            </button>
+            {view !== 'landing' ? (
               <button
                 type="button"
                 onClick={navigateToLanding}
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium text-surface-600 hover:text-surface-900 hover:bg-surface-100 transition-colors"
+                className="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-surface-600 hover:text-surface-900 hover:bg-surface-100 transition-colors"
               >
                 Home
               </button>
@@ -61,7 +84,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToSignup('candidate')}
-                className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-medium transition-colors"
+                className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
               >
                 Sign Up
               </button>
@@ -77,6 +100,8 @@ export default function App() {
             initialRole={selectedRole}
             onBackHome={navigateToLanding}
           />
+        ) : view === 'admin-registry' ? (
+          <AdminRegistryDashboard />
         ) : (
           <LandingPage onNavigateSignup={navigateToSignup} />
         )}

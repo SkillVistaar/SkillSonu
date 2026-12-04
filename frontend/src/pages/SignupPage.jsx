@@ -12,6 +12,7 @@ import { USER_TYPES } from '../data/userTypes'
 import OtpVerificationBox from '../components/OtpVerificationBox'
 import SkillCalendar from '../components/SkillCalendar'
 import TerritorySelector from '../components/TerritorySelector'
+import InstitutionSearchPicker from '../components/InstitutionSearchPicker'
 import {
   ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
@@ -114,6 +115,13 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
 
     const roleFields = activeRole.fields.filter((f) => f.name !== 'email')
     for (const field of roleFields) {
+      if (field.type === 'institution_search') {
+        if (field.required && !formValues[field.name]?.officialName) {
+          setFormError('Please select your institution from the Master Database or submit a new institution request.')
+          return
+        }
+        continue
+      }
       if (field.type === 'territory') {
         const terr = formValues[field.name] || {}
         if (field.required && (!terr.state || !terr.district || !terr.block)) {
@@ -616,6 +624,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             const isDate = field.type === 'date'
             const isTerritory = field.type === 'territory'
             const isSelect = field.type === 'select'
+            const isInstitutionSearch = field.type === 'institution_search'
             return (
               <div key={field.name}>
                 <label
@@ -625,7 +634,25 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                   {field.label}
                   {field.required && <span className="text-rose-500 ml-0.5">*</span>}
                 </label>
-                {isTerritory ? (
+                {isInstitutionSearch ? (
+                  <InstitutionSearchPicker
+                    selectedInstitution={formValues[field.name] || null}
+                    requesterEmail={email.trim()}
+                    onSelectInstitution={(inst) => {
+                      setFormValues((prev) => ({
+                        ...prev,
+                        [field.name]: inst,
+                        instituteName: inst.officialName || prev.instituteName || '',
+                        territory: {
+                          state: inst.state || prev.territory?.state || '',
+                          district: inst.district || prev.territory?.district || '',
+                          block: prev.territory?.block || '',
+                        },
+                      }))
+                      setFormError('')
+                    }}
+                  />
+                ) : isTerritory ? (
                   <TerritorySelector
                     value={formValues[field.name] || {}}
                     onChange={(val) => {

@@ -69,6 +69,7 @@ export const USER_TYPES = [
     description: 'Manage batches, accreditations, and student placements.',
     icon: School,
     fields: [
+      { name: 'institutionRecord', label: 'Find Your Institution in Master Registry', type: 'institution_search', required: true },
       { name: 'instituteName', label: 'Institute Name', type: 'text', placeholder: 'National Skill Institute', required: true },
       { name: 'establishedDate', label: 'Established Date', type: 'date', placeholder: 'Select established date', required: true },
       { name: 'institutionType', label: 'Institution Type', type: 'select', options: INSTITUTION_TYPES, placeholder: 'Select institution type', required: true },
