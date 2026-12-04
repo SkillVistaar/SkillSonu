@@ -177,3 +177,4 @@ export function detectSchoolDuplicates(schools) {
   }
   return groups
 }
+

@@ -413,3 +413,4 @@ export const SCHOOLS_DIRECTORY = [
     dataSource: 'UDISE+ / DEPwD',
   },
 ]
+

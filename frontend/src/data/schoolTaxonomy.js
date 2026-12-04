@@ -257,3 +257,4 @@ export function checkSchoolRecognitionEligibility({ schoolName = '', recognition
   }
   return { eligible: true, reason: 'Eligible recognised school record.' }
 }
+

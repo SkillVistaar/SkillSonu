@@ -84,3 +84,4 @@ def school_registry_stats(db: Session = Depends(get_db)):
             school_models.SchoolDuplicateCandidate.status == "Open"
         ).count(),
     }
+

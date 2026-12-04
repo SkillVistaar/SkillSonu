@@ -273,3 +273,4 @@ class SchoolDuplicateCandidate(Base):
     match_reason = Column(String(255), nullable=False)
     status = Column(String(40), default="Open", index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
