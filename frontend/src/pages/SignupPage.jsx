@@ -615,6 +615,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
             const isPassword = field.type === 'password'
             const isDate = field.type === 'date'
             const isTerritory = field.type === 'territory'
+            const isSelect = field.type === 'select'
             return (
               <div key={field.name}>
                 <label
@@ -622,6 +623,7 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                   className="block text-sm font-medium text-slate-700 mb-1"
                 >
                   {field.label}
+                  {field.required && <span className="text-rose-500 ml-0.5">*</span>}
                 </label>
                 {isTerritory ? (
                   <TerritorySelector
@@ -649,6 +651,36 @@ export default function SignupPage({ initialRole = 'candidate', onBackHome }) {
                     minDate={field.minDate}
                     maxDate={field.maxDate}
                   />
+                ) : isSelect ? (
+                  <select
+                    id={field.name}
+                    value={formValues[field.name] || ''}
+                    onChange={(e) => {
+                      setFormValues((prev) => ({
+                        ...prev,
+                        [field.name]: e.target.value,
+                      }))
+                      setFormError('')
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="">{field.placeholder || `Select ${field.label}`}</option>
+                    {(field.options || []).map((opt) =>
+                      typeof opt === 'string' ? (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ) : (
+                        <optgroup key={opt.group} label={opt.group}>
+                          {opt.items.map((item) => (
+                            <option key={item} value={item}>
+                              {item}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )
+                    )}
+                  </select>
                 ) : (
                   <div className="relative">
                     <input
