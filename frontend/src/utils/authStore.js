@@ -136,3 +136,4 @@ export function clearActiveSession() {
     // Ignore storage errors
   }
 }
+
