@@ -166,3 +166,50 @@ export function updateUserAccountStatus(userId, nextStatus) {
   return updated
 }
 
+export function updateUserAccountProfile(userId, updatedProfile) {
+  const updated = readAccounts().map((acc) =>
+    acc.id === userId
+      ? { ...acc, profile: { ...acc.profile, ...updatedProfile }, updatedAt: new Date().toISOString() }
+      : acc
+  )
+  writeAccounts(updated)
+
+  const currentSession = getActiveSession()
+  if (currentSession && currentSession.id === userId) {
+    const nextSession = {
+      ...currentSession,
+      profile: { ...currentSession.profile, ...updatedProfile },
+    }
+    try {
+      if (localStorage.getItem(SESSION_KEY)) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+      } else {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return nextSession
+  }
+  return null
+}
+
+export function validateStrongPassword(password = '') {
+  if (password.length < 8) {
+    return { valid: false, message: 'Password must be at least 8 characters long.' }
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, message: 'Password must include at least 1 uppercase letter.' }
+  }
+  if (!/[a-z]/.test(password)) {
+    return { valid: false, message: 'Password must include at least 1 lowercase letter.' }
+  }
+  if (!/\d/.test(password)) {
+    return { valid: false, message: 'Password must include at least 1 number.' }
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return { valid: false, message: 'Password must include at least 1 special character.' }
+  }
+  return { valid: true, message: 'Strong password' }
+}
+

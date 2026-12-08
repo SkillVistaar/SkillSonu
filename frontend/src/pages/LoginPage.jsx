@@ -15,6 +15,7 @@ import {
   getActiveSession,
 } from '../utils/authStore'
 import AdminDashboard from './AdminDashboard'
+import UserDashboard from './UserDashboard'
 
 export default function LoginPage({ onNavigateSignup, onBackHome, onAuthChange }) {
   const [identifier, setIdentifier] = useState('')
@@ -58,62 +59,18 @@ export default function LoginPage({ onNavigateSignup, onBackHome, onAuthChange }
     )
   }
 
-  // Authenticated Workspace View
+  // Authenticated User Workspace Dashboard
   if (sessionUser) {
     return (
-      <div className="flex-1 flex items-center justify-center px-4 py-12 bg-[linear-gradient(to_right,#e2e8f028_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f028_1px,transparent_1px)] bg-[size:36px_36px]">
-        <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-sm">
-          <div className="h-1.5 w-full bg-gradient-to-r from-[#0b132b] via-blue-700 to-emerald-500" />
-          <div className="p-8 text-center">
-            <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>{sessionUser.roleName} Workspace</span>
-            </span>
-            <h2 className="mt-3 text-xl font-bold text-slate-900">
-              Signed in to SkillVistaar
-            </h2>
-            <div className="mt-2 inline-flex px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-mono font-semibold text-blue-700">
-              {sessionUser.username}
-            </div>
-
-            <div className="mt-5 text-left bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2 text-xs">
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500">Email</span>
-                <span className="font-medium text-slate-900 truncate">{sessionUser.email}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500">Mobile</span>
-                <span className="font-medium text-slate-900">+91 {sessionUser.mobile}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500">Role</span>
-                <span className="font-medium text-slate-900">{sessionUser.roleName}</span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={onBackHome}
-                className="w-full py-2.5 rounded-xl bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-medium transition-colors"
-              >
-                Go to Home
-              </button>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium border border-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <UserDashboard
+        user={sessionUser}
+        onSessionUpdate={(next) => {
+          setSessionUser(next)
+          if (onAuthChange) onAuthChange(next)
+        }}
+        onSignOut={handleSignOut}
+        onBackHome={onBackHome}
+      />
     )
   }
 

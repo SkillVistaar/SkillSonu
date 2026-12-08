@@ -4,12 +4,14 @@ import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import AdminDashboard from './pages/AdminDashboard'
+import UserDashboard from './pages/UserDashboard'
 import { clearActiveSession, getActiveSession } from './utils/authStore'
 
 function getViewFromHash() {
   if (window.location.hash === '#signup') return 'signup'
   if (window.location.hash === '#login') return 'login'
   if (window.location.hash === '#admin') return 'admin'
+  if (window.location.hash === '#dashboard') return 'dashboard'
   return 'landing'
 }
 
@@ -62,6 +64,25 @@ export default function App() {
     )
   }
 
+  if (
+    (view === 'dashboard' || (view === 'login' && activeSession && activeSession.role !== 'admin')) &&
+    activeSession &&
+    activeSession.role !== 'admin'
+  ) {
+    return (
+      <UserDashboard
+        user={activeSession}
+        onSessionUpdate={setActiveSession}
+        onSignOut={() => {
+          clearActiveSession()
+          setActiveSession(null)
+          navigateToLanding()
+        }}
+        onBackHome={navigateToLanding}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-surface-50 text-surface-900">
       {/* Top Navbar */}
@@ -91,20 +112,36 @@ export default function App() {
               </button>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={navigateToLogin}
-                  className="px-3.5 py-2 rounded-lg border border-surface-300 bg-white hover:bg-surface-100 text-surface-800 text-xs sm:text-sm font-medium transition-colors"
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateToSignup('candidate')}
-                  className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
-                >
-                  Sign Up
-                </button>
+                {activeSession ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = activeSession.role === 'admin' ? 'admin' : 'dashboard'
+                      setView(target)
+                      window.location.hash = target
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
+                  >
+                    Open Dashboard
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={navigateToLogin}
+                      className="px-3.5 py-2 rounded-lg border border-surface-300 bg-white hover:bg-surface-100 text-surface-800 text-xs sm:text-sm font-medium transition-colors"
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToSignup('candidate')}
+                      className="px-4 py-2 rounded-lg bg-[#0b132b] hover:bg-[#152042] text-white text-xs sm:text-sm font-medium transition-colors"
+                    >
+                      Sign Up
+                    </button>
+                  </>
+                )}
               </>
             )}
           </nav>
@@ -118,6 +155,12 @@ export default function App() {
             initialRole={selectedRole}
             onBackHome={navigateToLanding}
             onNavigateLogin={navigateToLogin}
+            onSignedUpAndLogin={() => {
+              const sess = getActiveSession()
+              setActiveSession(sess)
+              setView('dashboard')
+              window.location.hash = 'dashboard'
+            }}
           />
         ) : view === 'login' ? (
           <LoginPage
@@ -128,6 +171,9 @@ export default function App() {
               if (user?.role === 'admin') {
                 setView('admin')
                 window.location.hash = 'admin'
+              } else if (user) {
+                setView('dashboard')
+                window.location.hash = 'dashboard'
               }
             }}
           />
