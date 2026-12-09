@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CheckCircle2, Eye, EyeOff, FileCheck2, Upload } from 'lucide-react'
-import { ALL_STATES, getDistrictsForState } from '../data/territoryData'
+import { ALL_STATES, getBlocksForDistrict, getDistrictsForState } from '../data/territoryData'
 import {
   ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
@@ -214,7 +214,7 @@ export default function FormFieldRenderer({
           value={val || ''}
           onChange={(e) => {
             if (onBulkUpdate) {
-              onBulkUpdate({ [field.name]: e.target.value, district: '' })
+              onBulkUpdate({ [field.name]: e.target.value, district: '', block: '' })
             } else {
               onChange(field.name, e.target.value)
             }
@@ -242,7 +242,13 @@ export default function FormFieldRenderer({
           id={field.name}
           disabled={!stateVal}
           value={val || ''}
-          onChange={(e) => onChange(field.name, e.target.value)}
+          onChange={(e) => {
+            if (onBulkUpdate) {
+              onBulkUpdate({ [field.name]: e.target.value, block: '' })
+            } else {
+              onChange(field.name, e.target.value)
+            }
+          }}
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <option value="">{stateVal ? 'Select District' : 'Select State / UT first'}</option>
@@ -250,6 +256,42 @@ export default function FormFieldRenderer({
             <option key={d} value={d}>{d}</option>
           ))}
         </select>
+      </div>
+    )
+  }
+
+  if (field.type === 'block') {
+    const stateVal = values[field.stateField || 'state'] || ''
+    const districtVal = values[field.districtField || 'district'] || ''
+    if (!districtVal) return null
+    const blocks = getBlocksForDistrict(stateVal, districtVal)
+    return (
+      <div>
+        <label htmlFor={field.name} className="block text-sm font-medium text-slate-700 mb-1">
+          {field.label} {field.required && <span className="text-rose-500">*</span>}
+        </label>
+        {blocks.length > 0 ? (
+          <select
+            id={field.name}
+            value={val || ''}
+            onChange={(e) => onChange(field.name, e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select Local Block / Tehsil</option>
+            {blocks.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={field.name}
+            type="text"
+            value={val || ''}
+            onChange={(e) => onChange(field.name, e.target.value)}
+            placeholder={field.placeholder || 'Enter Local Block / Tehsil / Taluka'}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        )}
       </div>
     )
   }

@@ -81,11 +81,14 @@ export const ROLE_SIGNUP_SCHEMAS = {
     {
       id: 'location',
       title: 'Residential Location & Address',
-      subtitle: 'Where you currently reside.',
+      subtitle: 'Complete residential territory, city/village, PIN code, and street address.',
       fields: [
         { name: 'state', label: 'State / UT', type: 'state', required: true },
         { name: 'district', label: 'District', type: 'district', stateField: 'state', required: true },
+        { name: 'block', label: 'Local Block / Tehsil / Taluka', type: 'block', stateField: 'state', districtField: 'district', required: false },
+        { name: 'city', label: 'City / Town / Village', type: 'text', placeholder: 'Enter city, town, or village', required: true },
         { name: 'pincode', label: 'Pincode', type: 'text', placeholder: '6-digit PIN code', required: true, pattern: /^\d{6}$/, patternMessage: 'Enter a valid 6-digit Pincode.' },
+        { name: 'streetAddress', label: 'Full Residential Street / House / Locality Address', type: 'textarea', placeholder: 'House/Flat No., Street, Ward/Panchayat, Landmark', required: true },
       ],
     },
     {
@@ -129,11 +132,14 @@ export const ROLE_SIGNUP_SCHEMAS = {
     {
       id: 'location',
       title: 'Residential Location & Address',
-      subtitle: 'Your residential state, district, and pincode.',
+      subtitle: 'Your residential state, district, block, city/village, and full address.',
       fields: [
         { name: 'state', label: 'State / UT', type: 'state', required: true },
         { name: 'district', label: 'District', type: 'district', stateField: 'state', required: true },
+        { name: 'block', label: 'Local Block / Tehsil / Taluka', type: 'block', stateField: 'state', districtField: 'district', required: false },
+        { name: 'city', label: 'City / Town / Village', type: 'text', placeholder: 'Enter city, town, or village', required: true },
         { name: 'pincode', label: 'Pincode', type: 'text', placeholder: '6-digit PIN code', required: true, pattern: /^\d{6}$/, patternMessage: 'Enter a valid 6-digit Pincode.' },
+        { name: 'streetAddress', label: 'Full Residential Street / Locality Address', type: 'textarea', placeholder: 'House/Flat No., Street, Ward/Panchayat, Landmark', required: true },
       ],
     },
     {
@@ -180,6 +186,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       fields: [
         { name: 'state', label: 'State / UT', type: 'state', required: true },
         { name: 'district', label: 'District', type: 'district', stateField: 'state', required: true },
+        { name: 'block', label: 'Local Block / Tehsil', type: 'block', stateField: 'state', districtField: 'district', required: false },
         { name: 'city', label: 'City', type: 'text', placeholder: 'Enter city', required: true },
         { name: 'pincode', label: 'Postal Code (PIN)', type: 'text', placeholder: '6-digit PIN code', required: true, pattern: /^\d{6}$/, patternMessage: 'Enter a valid 6-digit PIN code.' },
         { name: 'streetAddress', label: 'Full Corporate Street Address', type: 'textarea', placeholder: 'Building, Street, Industrial Area / Landmark', required: true },
@@ -236,6 +243,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       fields: [
         { name: 'state', label: 'State / UT', type: 'state', required: true },
         { name: 'district', label: 'District', type: 'district', stateField: 'state', required: true },
+        { name: 'block', label: 'Local Block / Tehsil', type: 'block', stateField: 'state', districtField: 'district', required: false },
         { name: 'city', label: 'City / Campus Town', type: 'text', placeholder: 'Enter city or campus town', required: true },
         { name: 'pincode', label: 'Pincode', type: 'text', placeholder: '6-digit PIN code', required: true, pattern: /^\d{6}$/, patternMessage: 'Enter a valid 6-digit Pincode.' },
         { name: 'streetAddress', label: 'Full Campus Street Address', type: 'textarea', placeholder: 'Campus Road, Sector / Village, Landmark', required: true },
