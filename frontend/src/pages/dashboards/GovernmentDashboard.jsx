@@ -1,19 +1,11 @@
-import { useState } from 'react'
 import { CheckCircle2, FileText, Landmark, MapPin, ShieldCheck } from 'lucide-react'
 import { SCHEME_TYPES } from '../../data'
 import { getNewInstitutionRequests } from '../../utils/institutionRegistryStore'
 import { getNewSchoolRequests as getSchoolReqs } from '../../utils/schoolRegistryStore'
 import EditableProfileSections from '../../components/EditableProfileSections'
 
-const TABS = [
-  { id: 'overview', label: 'Jurisdiction Overview' },
-  { id: 'schemes', label: 'Schemes & Oversight' },
-  { id: 'approvals', label: 'Institution & School Requests' },
-  { id: 'profile', label: 'Officer Profile (Edit)' },
-]
-
-export default function GovernmentDashboard({ user, onSessionUpdate }) {
-  const [tab, setTab] = useState('overview')
+export default function GovernmentDashboard({ user, activeTab = 'overview', onSessionUpdate }) {
+  const tab = activeTab
   const instRequests = getNewInstitutionRequests()
   const schoolRequests = getSchoolReqs()
   const p = user?.profile || {}
@@ -53,20 +45,7 @@ export default function GovernmentDashboard({ user, onSessionUpdate }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-              tab === t.id ? 'bg-amber-700 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Navigation controlled by unified Sidebar */}
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

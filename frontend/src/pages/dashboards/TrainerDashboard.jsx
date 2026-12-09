@@ -2,15 +2,8 @@ import { useState } from 'react'
 import { Award, BookOpen, Calendar, Plus, Presentation, Users } from 'lucide-react'
 import EditableProfileSections from '../../components/EditableProfileSections'
 
-const TABS = [
-  { id: 'overview', label: 'Faculty Overview' },
-  { id: 'batches', label: 'Batches & Courses' },
-  { id: 'assessments', label: 'ToT & Assessments' },
-  { id: 'profile', label: 'My Profile (Edit)' },
-]
-
-export default function TrainerDashboard({ user, onSessionUpdate }) {
-  const [tab, setTab] = useState('overview')
+export default function TrainerDashboard({ user, activeTab = 'overview', onSessionUpdate }) {
+  const tab = activeTab
   const [batches, setBatches] = useState([
     { id: 'B-101', title: 'NSQF Level 4 Orientation Cohort', mode: 'Hybrid / Blended', learners: 28 },
   ])
@@ -49,20 +42,7 @@ export default function TrainerDashboard({ user, onSessionUpdate }) {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-              tab === t.id ? 'bg-teal-700 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Navigation controlled by unified Sidebar */}
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

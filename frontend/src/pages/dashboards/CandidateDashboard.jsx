@@ -14,15 +14,8 @@ import {
 import { COLLEGES_DIRECTORY, SCHOOLS_DIRECTORY } from '../../data'
 import EditableProfileSections from '../../components/EditableProfileSections'
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'skills', label: 'Skills & NSQF' },
-  { id: 'discovery', label: 'College & School Search' },
-  { id: 'profile', label: 'My Profile (Edit)' },
-]
-
-export default function CandidateDashboard({ user, onSessionUpdate }) {
-  const [tab, setTab] = useState('overview')
+export default function CandidateDashboard({ user, activeTab = 'overview', onSessionUpdate }) {
+  const tab = activeTab
   const [skills, setSkills] = useState(['Communication', 'Digital Literacy'])
   const [newSkill, setNewSkill] = useState('')
   const [instQuery, setInstQuery] = useState('')
@@ -83,21 +76,7 @@ export default function CandidateDashboard({ user, onSessionUpdate }) {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-              tab === t.id ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Tabs controlled by unified Sidebar */}
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -3,15 +3,8 @@ import { Briefcase, Building2, FileCheck2, MapPin, Plus, ShieldCheck, Users } fr
 import { OCCUPATION_LIST } from '../../data'
 import EditableProfileSections from '../../components/EditableProfileSections'
 
-const TABS = [
-  { id: 'overview', label: 'Enterprise Overview' },
-  { id: 'jobs', label: 'Job Postings & Hiring' },
-  { id: 'compliance', label: 'Statutory Documents' },
-  { id: 'profile', label: 'Company Profile (Edit)' },
-]
-
-export default function EmployerDashboard({ user, onSessionUpdate }) {
-  const [tab, setTab] = useState('overview')
+export default function EmployerDashboard({ user, activeTab = 'overview', onSessionUpdate }) {
+  const tab = activeTab
   const [jobs, setJobs] = useState([
     { id: 'JOB-01', title: 'Apprentice Trainee', role: 'Fitter / Mechanical Technician', openings: 12, location: user?.profile?.city || 'Pan-India' },
   ])
@@ -64,20 +57,7 @@ export default function EmployerDashboard({ user, onSessionUpdate }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-              tab === t.id ? 'bg-[#0b132b] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Navigation controlled by unified Sidebar */}
 
       {tab === 'overview' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
