@@ -155,15 +155,45 @@ export function clearActiveSession() {
 }
 
 export function getAllRegisteredUsers() {
-  return readAccounts()
+  return [...readAccounts()].sort((a, b) =>
+    String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+  )
 }
 
 export function updateUserAccountStatus(userId, nextStatus) {
   const updated = readAccounts().map((acc) =>
-    acc.id === userId ? { ...acc, status: nextStatus } : acc
+    acc.id === userId ? { ...acc, status: nextStatus, updatedAt: new Date().toISOString() } : acc
   )
   writeAccounts(updated)
-  return updated
+  return getAllRegisteredUsers()
+}
+
+export function warnUserAccount(userId, reason = 'Policy / Profile compliance warning') {
+  const updated = readAccounts().map((acc) => {
+    if (acc.id !== userId) return acc
+    const warnings = Array.isArray(acc.warnings) ? acc.warnings : []
+    return {
+      ...acc,
+      status: acc.status === 'Suspended' ? 'Suspended' : 'Warned',
+      warnings: [
+        {
+          id: `WRN-${Date.now()}`,
+          reason: reason.trim() || 'Official Admin Warning',
+          issuedAt: new Date().toISOString(),
+        },
+        ...warnings,
+      ],
+      updatedAt: new Date().toISOString(),
+    }
+  })
+  writeAccounts(updated)
+  return getAllRegisteredUsers()
+}
+
+export function deleteUserAccount(userId) {
+  const updated = readAccounts().filter((acc) => acc.id !== userId)
+  writeAccounts(updated)
+  return getAllRegisteredUsers()
 }
 
 export function updateUserAccountProfile(userId, updatedProfile) {

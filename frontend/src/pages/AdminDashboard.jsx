@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Activity } from 'lucide-react'
+import { Activity, Users } from 'lucide-react'
 import DashboardShell from '../components/DashboardShell'
+import AdminUsersSection from '../components/AdminUsersSection'
 
 const ADMIN_NAV = [
+  { id: 'users', label: 'All Platform Users', icon: Users },
   { id: 'overview', label: 'Command Workspace', icon: Activity },
 ]
 
 export default function AdminDashboard({ adminUser, onSignOut, onBackPortal }) {
-  const [activeNav, setActiveNav] = useState('overview')
+  const [activeNav, setActiveNav] = useState('users')
 
   return (
     <DashboardShell
@@ -22,8 +24,7 @@ export default function AdminDashboard({ adminUser, onSignOut, onBackPortal }) {
       onBackHome={onBackPortal}
       onSignOut={onSignOut}
     >
-      {/* Clean workspace ready for custom admin sections */}
-      <div />
+      {activeNav === 'users' ? <AdminUsersSection /> : <div />}
     </DashboardShell>
   )
 }
