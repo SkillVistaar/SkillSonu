@@ -4,10 +4,25 @@ const SESSION_KEY = 'sv_active_session'
 function getApiBaseUrl() {
   const raw = (import.meta.env.VITE_API_URL || '').trim()
   if (!raw) return ''
-  if (raw.startsWith('http://') || raw.startsWith('https://')) {
-    return raw.replace(/\/+$/, '')
+  const withScheme =
+    raw.startsWith('http://') || raw.startsWith('https://')
+      ? raw.replace(/\/+$/, '')
+      : `https://${raw.replace(/\/+$/, '')}`
+  try {
+    const parsed = new URL(withScheme)
+    // Render Blueprint fromService (property: host) injects the service slug
+    // without `.onrender.com` (e.g. `sv-backend-prpg`).
+    if (
+      parsed.hostname &&
+      !parsed.hostname.includes('.') &&
+      parsed.hostname !== 'localhost'
+    ) {
+      parsed.hostname = `${parsed.hostname}.onrender.com`
+    }
+    return parsed.toString().replace(/\/+$/, '')
+  } catch {
+    return withScheme
   }
-  return `https://${raw.replace(/\/+$/, '')}`
 }
 
 // Login-only Super Admin account (no signup)
