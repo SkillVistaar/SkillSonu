@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import {
   CheckCircle2,
-  Globe,
   Layers,
   LogOut,
   Menu,
-  ShieldCheck,
   X,
 } from 'lucide-react'
 
@@ -13,7 +11,6 @@ export default function DashboardShell({
   theme = 'light', // 'light' | 'dark'
   brandTitle = 'SkillVistaar',
   brandSubtitle = 'Unified National Skill Portal',
-  roleBadge = 'Workspace',
   user,
   navItems = [],
   activeNav,
@@ -24,16 +21,6 @@ export default function DashboardShell({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const isDark = theme === 'dark'
-
-  const activeItem = navItems.find((n) => n.id === activeNav) || navItems[0]
-
-  const displayName =
-    user?.profile?.fullName ||
-    user?.profile?.companyName ||
-    user?.profile?.instituteName ||
-    user?.profile?.nodalOfficerName ||
-    user?.username ||
-    'SkillVistaar User'
 
   const handleNavClick = (id) => {
     if (onSelectNav) onSelectNav(id)
@@ -92,46 +79,8 @@ export default function DashboardShell({
         </button>
       </div>
 
-      {/* Role Identity Card */}
-      <div className="p-4">
-        <div
-          className={`p-3.5 rounded-2xl border ${
-            isDark
-              ? 'bg-slate-900/90 border-slate-800'
-              : 'bg-slate-50 border-slate-200/80'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                isDark
-                  ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400'
-                  : 'bg-blue-50 border border-blue-200 text-blue-700'
-              }`}
-            >
-              <ShieldCheck className="w-3 h-3" />
-              <span>{roleBadge}</span>
-            </span>
-          </div>
-          <div
-            className={`mt-2 text-xs font-bold truncate ${
-              isDark ? 'text-white' : 'text-slate-900'
-            }`}
-          >
-            {displayName}
-          </div>
-          <div
-            className={`text-[11px] font-mono truncate ${
-              isDark ? 'text-blue-400' : 'text-blue-600'
-            }`}
-          >
-            {user?.username || '@skillvistaar'}
-          </div>
-        </div>
-      </div>
-
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-3 pt-4 space-y-1 overflow-y-auto">
         {navItems.length > 0 && (
           <div
             className={`px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider ${
@@ -183,22 +132,10 @@ export default function DashboardShell({
 
       {/* Bottom Footer Actions */}
       <div
-        className={`p-3 border-t space-y-1.5 ${
+        className={`p-3 border-t ${
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}
       >
-        <button
-          type="button"
-          onClick={onBackHome}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-            isDark
-              ? 'text-slate-300 hover:bg-slate-800'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-          }`}
-        >
-          <Globe className="w-4 h-4 shrink-0" />
-          <span>Public Portal</span>
-        </button>
         <button
           type="button"
           onClick={onSignOut}
@@ -274,23 +211,6 @@ export default function DashboardShell({
             >
               <Menu className="w-4 h-4" />
             </button>
-
-            <div className="min-w-0">
-              <div
-                className={`text-[11px] font-medium truncate ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {brandTitle} / {roleBadge}
-              </div>
-              <h2
-                className={`text-sm sm:text-base font-bold truncate ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}
-              >
-                {activeItem?.label || `${roleBadge} Workspace`}
-              </h2>
-            </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
