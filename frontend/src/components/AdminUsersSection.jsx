@@ -17,6 +17,7 @@ import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
   deleteUserAccount,
   getAllRegisteredUsers,
+  syncUsersFromBackend,
   updateUserAccountStatus,
   warnUserAccount,
 } from '../utils/authStore'
@@ -53,13 +54,16 @@ export default function AdminUsersSection() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionNotice, setActionNotice] = useState('')
 
-  const refreshUsers = useCallback(() => {
-    const fresh = getAllRegisteredUsers()
-    setUsers(fresh)
-    setViewingUser((prev) => (prev ? fresh.find((u) => u.id === prev.id) || null : null))
+  const refreshUsers = useCallback(async () => {
+    const localFresh = getAllRegisteredUsers()
+    setUsers(localFresh)
+    const synced = await syncUsersFromBackend()
+    setUsers(synced)
+    setViewingUser((prev) => (prev ? synced.find((u) => u.id === prev.id) || null : null))
   }, [])
 
   useEffect(() => {
+    refreshUsers()
     const onStorageOrFocus = () => refreshUsers()
     window.addEventListener('storage', onStorageOrFocus)
     window.addEventListener('sv_users_changed', onStorageOrFocus)

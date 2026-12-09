@@ -317,3 +317,20 @@ class InstitutionDuplicateCandidate(Base):
     status = Column(String(40), default="Open", index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
+
+class PlatformUser(Base):
+    __tablename__ = "platform_users"
+    id = Column(Integer, primary_key=True, index=True)
+    user_uid = Column(String(64), unique=True, nullable=False, index=True)
+    role = Column(String(40), nullable=False, index=True)
+    role_name = Column(String(80), nullable=False)
+    username = Column(String(120), unique=True, nullable=False, index=True)
+    email = Column(String(180), unique=True, nullable=False, index=True)
+    mobile = Column(String(20), nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    status = Column(String(30), default="Active", index=True)
+    warnings_json = Column(Text, default="[]")
+    profile_json = Column(Text, default="{}")
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+

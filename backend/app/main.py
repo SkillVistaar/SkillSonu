@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app import models, school_models
 from app.database import Base, engine, get_db
 from app.routers import schools as schools_router
+from app.routers import users as users_router
 from app.services.affiliation_rules import (
     evaluate_affiliation_eligibility,
     find_duplicate_institution,
@@ -24,6 +25,7 @@ app = FastAPI(
 )
 
 app.include_router(schools_router.router)
+app.include_router(users_router.router)
 
 app.add_middleware(
     CORSMiddleware,

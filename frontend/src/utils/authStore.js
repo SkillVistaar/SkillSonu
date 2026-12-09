@@ -1,6 +1,15 @@
 const ACCOUNTS_KEY = 'sv_user_accounts'
 const SESSION_KEY = 'sv_active_session'
 
+function getApiBaseUrl() {
+  const raw = (import.meta.env.VITE_API_URL || '').trim()
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw.replace(/\/+$/, '')
+  }
+  return `https://${raw.replace(/\/+$/, '')}`
+}
+
 // Login-only Super Admin account (no signup)
 const ADMIN_ACCOUNT = {
   id: 'ADMIN-SKILLVISTAAR-01',
@@ -28,10 +37,12 @@ function readAccounts() {
   }
 }
 
-function writeAccounts(list) {
+function writeAccounts(list, emitEvent = true) {
   try {
     localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list))
-    window.dispatchEvent(new Event('sv_users_changed'))
+    if (emitEvent) {
+      window.dispatchEvent(new Event('sv_users_changed'))
+    }
   } catch {
     // Ignore storage errors
   }
@@ -76,6 +87,16 @@ export function saveUserAccount({
     (a) => a.email !== cleanEmail && a.username !== cleanUsername
   )
   writeAccounts([record, ...filtered])
+
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    fetch(`${apiBase}/api/users/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(record),
+    }).catch(() => {})
+  }
+
   return record
 }
 
@@ -198,7 +219,40 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
 export function deleteUserAccount(userId) {
   const updated = readAccounts().filter((acc) => acc.id !== userId)
   writeAccounts(updated)
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+    }).catch(() => {})
+  }
   return getAllRegisteredUsers()
+}
+
+export async function syncUsersFromBackend() {
+  const apiBase = getApiBaseUrl()
+  if (!apiBase) return getAllRegisteredUsers()
+  try {
+    const res = await fetch(`${apiBase}/api/admin/users`)
+    if (!res.ok) return getAllRegisteredUsers()
+    const remoteUsers = await res.json()
+    if (!Array.isArray(remoteUsers)) return getAllRegisteredUsers()
+
+    const localUsers = readAccounts()
+    const byKey = new Map()
+    for (const u of localUsers) {
+      byKey.set(u.email || u.username || u.id, u)
+    }
+    for (const u of remoteUsers) {
+      byKey.set(u.email || u.username || u.id, u)
+    }
+    const merged = Array.from(byKey.values()).sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    )
+    writeAccounts(merged, false)
+    return merged
+  } catch {
+    return getAllRegisteredUsers()
+  }
 }
 
 export function updateUserAccountProfile(userId, updatedProfile) {
