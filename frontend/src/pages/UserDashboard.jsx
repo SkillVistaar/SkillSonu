@@ -6,6 +6,7 @@ import {
   Briefcase,
   CheckSquare,
   FileCheck2,
+  FileText,
   Landmark,
   School,
   Search,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react'
 import { USER_TYPES } from '../data/userTypes'
 import DashboardShell from '../components/DashboardShell'
+import UserPortfolioSection from '../components/UserPortfolioSection'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -33,30 +35,35 @@ const NAV_BY_ROLE = {
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'skills', label: 'Skills & NSQF', icon: Award },
     { id: 'discovery', label: 'College & School Search', icon: Search },
+    { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   trainer: [
     { id: 'overview', label: 'Faculty Overview', icon: Activity },
     { id: 'batches', label: 'Batches & Courses', icon: BookOpen },
     { id: 'assessments', label: 'ToT & Assessments', icon: CheckSquare },
+    { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   employer: [
     { id: 'overview', label: 'Enterprise Overview', icon: Activity },
     { id: 'jobs', label: 'Job Postings & Hiring', icon: Briefcase },
     { id: 'compliance', label: 'Statutory Documents', icon: FileCheck2 },
+    { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'profile', label: 'Company Profile (Edit)', icon: UserCheck },
   ],
   institute: [
     { id: 'overview', label: 'Campus Overview', icon: Activity },
     { id: 'programs', label: 'Programs & Batches', icon: School },
     { id: 'accreditation', label: 'Affiliation & Orders', icon: FileCheck2 },
+    { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'profile', label: 'Campus Profile (Edit)', icon: UserCheck },
   ],
   government: [
     { id: 'overview', label: 'Jurisdiction Overview', icon: Landmark },
     { id: 'schemes', label: 'Schemes & Oversight', icon: Award },
     { id: 'approvals', label: 'Institution Requests', icon: Users },
+    { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'profile', label: 'Officer Profile (Edit)', icon: UserCheck },
   ],
 }
@@ -85,11 +92,15 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
       onBackHome={onBackHome}
       onSignOut={onSignOut}
     >
-      <RoleDashboard
-        user={user}
-        activeTab={activeNav}
-        onSessionUpdate={onSessionUpdate}
-      />
+      {activeNav === 'portfolio' ? (
+        <UserPortfolioSection user={user} />
+      ) : (
+        <RoleDashboard
+          user={user}
+          activeTab={activeNav}
+          onSessionUpdate={onSessionUpdate}
+        />
+      )}
     </DashboardShell>
   )
 }

@@ -123,7 +123,11 @@ export function authenticateUser(identifier, password, remember = true) {
     username: matched.username,
     email: matched.email,
     mobile: matched.mobile,
+    status: matched.status || 'Active',
+    warnings: matched.warnings || [],
     profile: matched.profile,
+    createdAt: matched.createdAt,
+    updatedAt: matched.updatedAt || null,
     signedInAt: new Date().toISOString(),
   }
 
