@@ -204,6 +204,7 @@ export default function AdminUsersSection() {
 
         <div className="flex items-center gap-2">
           <span
+            title={syncInfo.apiBase || 'VITE_API_URL is not set on this frontend'}
             className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-mono ${
               syncInfo.backendStatus === 'connected'
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
@@ -213,7 +214,7 @@ export default function AdminUsersSection() {
             {syncInfo.backendStatus === 'connected'
               ? 'DB Connected'
               : syncInfo.backendStatus === 'not_configured'
-              ? 'Local Browser Storage Only'
+              ? 'Local Browser Only (No API URL)'
               : 'Backend Waking / Offline'}
           </span>
           {roleFilter !== 'all' && (

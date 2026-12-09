@@ -162,6 +162,37 @@ export function authenticateUser(identifier, password, remember = true) {
   return { ok: true, user: session }
 }
 
+export async function authenticateUserAsync(identifier, password, remember = true) {
+  const localResult = authenticateUser(identifier, password, remember)
+  if (localResult.ok) return localResult
+
+  const apiBase = getApiBaseUrl()
+  if (!apiBase) return localResult
+
+  try {
+    const res = await fetch(`${apiBase}/api/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password }),
+    })
+    if (!res.ok) return localResult
+    const remoteUser = await res.json()
+    const session = {
+      ...remoteUser,
+      signedInAt: new Date().toISOString(),
+    }
+    try {
+      const store = remember ? localStorage : sessionStorage
+      store.setItem(SESSION_KEY, JSON.stringify(session))
+    } catch {
+      // Ignore storage errors
+    }
+    return { ok: true, user: session }
+  } catch {
+    return localResult
+  }
+}
+
 export function getActiveSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)
@@ -191,10 +222,19 @@ export function updateUserAccountStatus(userId, nextStatus) {
     acc.id === userId ? { ...acc, status: nextStatus, updatedAt: new Date().toISOString() } : acc
   )
   writeAccounts(updated)
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    }).catch(() => {})
+  }
   return getAllRegisteredUsers()
 }
 
 export function warnUserAccount(userId, reason = 'Policy / Profile compliance warning') {
+  const cleanReason = reason.trim() || 'Official Admin Warning'
   const updated = readAccounts().map((acc) => {
     if (acc.id !== userId) return acc
     const warnings = Array.isArray(acc.warnings) ? acc.warnings : []
@@ -204,7 +244,7 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
       warnings: [
         {
           id: `WRN-${Date.now()}`,
-          reason: reason.trim() || 'Official Admin Warning',
+          reason: cleanReason,
           issuedAt: new Date().toISOString(),
         },
         ...warnings,
@@ -213,6 +253,14 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
     }
   })
   writeAccounts(updated)
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}/warn`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: cleanReason }),
+    }).catch(() => {})
+  }
   return getAllRegisteredUsers()
 }
 
@@ -244,6 +292,18 @@ export async function syncUsersFromBackend() {
     }
 
     const localUsers = readAccounts()
+    const remoteKeys = new Set(remoteUsers.map((u) => u.email || u.username || u.id))
+    for (const localU of localUsers) {
+      const k = localU.email || localU.username || localU.id
+      if (!remoteKeys.has(k) && localU.password) {
+        fetch(`${apiBase}/api/users/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(localU),
+        }).catch(() => {})
+      }
+    }
+
     const byKey = new Map()
     for (const u of localUsers) {
       byKey.set(u.email || u.username || u.id, u)

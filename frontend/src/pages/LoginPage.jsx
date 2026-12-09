@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import {
-  authenticateUser,
+  authenticateUserAsync,
   clearActiveSession,
   getActiveSession,
 } from '../utils/authStore'
@@ -24,14 +24,17 @@ export default function LoginPage({ onNavigateSignup, onBackHome, onAuthChange }
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [forgotNotice, setForgotNotice] = useState('')
+  const [loading, setLoading] = useState(false)
   const [sessionUser, setSessionUser] = useState(() => getActiveSession())
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setForgotNotice('')
+    setLoading(true)
 
-    const result = authenticateUser(identifier, password, rememberDevice)
+    const result = await authenticateUserAsync(identifier, password, rememberDevice)
+    setLoading(false)
     if (!result.ok) {
       setError(result.error)
       return
@@ -191,14 +194,14 @@ export default function LoginPage({ onNavigateSignup, onBackHome, onAuthChange }
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={!canSubmit}
+              disabled={!canSubmit || loading}
               className={`w-full py-3.5 px-5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors ${
-                canSubmit
+                canSubmit && !loading
                   ? 'bg-[#566773] hover:bg-[#0b132b] shadow-sm cursor-pointer'
                   : 'bg-[#566773]/70 cursor-not-allowed'
               }`}
             >
-              <span>Sign In to Workspace</span>
+              <span>{loading ? 'Signing In...' : 'Sign In to Workspace'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
