@@ -189,6 +189,23 @@ export default function AdminUsersSection() {
         </div>
       )}
 
+      {syncInfo.backendStatus === 'not_configured' && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+          <strong>Local Browser Mode:</strong> <code>VITE_API_URL</code> is not set on this frontend build, so only accounts created in this same browser appear here. To sync users across all browsers/devices, deploy <code>sv-backend</code> + <code>sv-db</code> via Render Blueprint and set <code>VITE_API_URL</code> on your frontend service.
+        </div>
+      )}
+
+      {(syncInfo.backendStatus === 'offline' || syncInfo.backendStatus === 'error') && (
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-2">
+          <span>
+            <strong>Backend Unreachable ({syncInfo.apiBase}):</strong> Free-tier Render backends sleep when idle. Wait ~30 seconds and click Refresh.
+          </span>
+          <button type="button" onClick={refreshUsers} className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 font-semibold shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Search & Controls */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1">

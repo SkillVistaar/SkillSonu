@@ -14,7 +14,7 @@ import {
   registerUnifiedUsername,
   suggestAvailableHandles,
 } from '../utils/usernameSystem'
-import { authenticateUser, saveUserAccount } from '../utils/authStore'
+import { authenticateUser, saveUserAccountAsync } from '../utils/authStore'
 
 const RING_RADIUS_PCT = 38
 
@@ -49,6 +49,7 @@ export default function SignupPage({
   const [formValues, setFormValues] = useState({})
   const [claimedUsername, setClaimedUsername] = useState('')
   const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     setSelectedRole(initialRole)
@@ -111,7 +112,7 @@ export default function SignupPage({
     setFormError('')
   }
 
-  const handleNextOrSubmit = (e) => {
+  const handleNextOrSubmit = async (e) => {
     e.preventDefault()
     setFormError('')
 
@@ -127,11 +128,12 @@ export default function SignupPage({
       return
     }
 
+    setSubmitting(true)
     // Finalize registration across all sections
     const registered = registerUnifiedUsername(selectedRole, formValues.username || '')
     const { password: _pwd, confirmPassword: _cpwd, ...profileData } = formValues
 
-    saveUserAccount({
+    await saveUserAccountAsync({
       role: selectedRole,
       roleName: activeRole.name,
       username: registered,
@@ -148,6 +150,7 @@ export default function SignupPage({
     // Auto-authenticate into the new user's workspace session
     authenticateUser(registered, formValues.password || '', true)
 
+    setSubmitting(false)
     setClaimedUsername(registered)
     setStep('submitted')
   }
@@ -605,10 +608,15 @@ export default function SignupPage({
             )}
             <button
               type="submit"
-              className="flex-1 py-3 px-5 rounded-xl bg-[#0b132b] hover:bg-[#152042] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+              disabled={submitting}
+              className="flex-1 py-3 px-5 rounded-xl bg-[#0b132b] hover:bg-[#152042] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <span>
-                {isLastSection ? `Complete ${activeRole.name} Registration` : 'Save & Continue'}
+                {submitting
+                  ? 'Saving Registration...'
+                  : isLastSection
+                  ? `Complete ${activeRole.name} Registration`
+                  : 'Save & Continue'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

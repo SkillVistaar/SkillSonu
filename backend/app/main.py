@@ -24,16 +24,16 @@ app = FastAPI(
     version="1.0.0",
 )
 
-app.include_router(schools_router.router)
-app.include_router(users_router.router)
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(schools_router.router)
+app.include_router(users_router.router)
 
 
 class UniversityCreate(BaseModel):

@@ -100,6 +100,33 @@ export function saveUserAccount({
   return record
 }
 
+export async function saveUserAccountAsync(accountInput) {
+  const record = saveUserAccount(accountInput)
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    try {
+      const res = await fetch(`${apiBase}/api/users/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      })
+      if (res.ok) {
+        const saved = await res.json()
+        const merged = [
+          { ...record, ...saved },
+          ...readAccounts().filter(
+            (a) => a.email !== record.email && a.username !== record.username
+          ),
+        ]
+        writeAccounts(merged)
+      }
+    } catch {
+      // Local record is already saved; syncUsersFromBackend will retry later
+    }
+  }
+  return record
+}
+
 export function authenticateUser(identifier, password, remember = true) {
   const rawId = String(identifier || '').trim()
   const pwd = String(password || '')
