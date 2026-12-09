@@ -53,12 +53,14 @@ export default function AdminUsersSection() {
   const [warningReason, setWarningReason] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionNotice, setActionNotice] = useState('')
+  const [syncInfo, setSyncInfo] = useState({ backendStatus: 'checking', apiBase: '' })
 
   const refreshUsers = useCallback(async () => {
     const localFresh = getAllRegisteredUsers()
     setUsers(localFresh)
-    const synced = await syncUsersFromBackend()
+    const { users: synced, backendStatus, apiBase } = await syncUsersFromBackend()
     setUsers(synced)
+    setSyncInfo({ backendStatus, apiBase })
     setViewingUser((prev) => (prev ? synced.find((u) => u.id === prev.id) || null : null))
   }, [])
 
@@ -201,6 +203,19 @@ export default function AdminUsersSection() {
         </div>
 
         <div className="flex items-center gap-2">
+          <span
+            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-mono ${
+              syncInfo.backendStatus === 'connected'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            {syncInfo.backendStatus === 'connected'
+              ? 'DB Connected'
+              : syncInfo.backendStatus === 'not_configured'
+              ? 'Local Browser Storage Only'
+              : 'Backend Waking / Offline'}
+          </span>
           {roleFilter !== 'all' && (
             <button
               type="button"

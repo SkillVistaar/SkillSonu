@@ -230,12 +230,18 @@ export function deleteUserAccount(userId) {
 
 export async function syncUsersFromBackend() {
   const apiBase = getApiBaseUrl()
-  if (!apiBase) return getAllRegisteredUsers()
+  if (!apiBase) {
+    return { users: getAllRegisteredUsers(), backendStatus: 'not_configured', apiBase: '' }
+  }
   try {
     const res = await fetch(`${apiBase}/api/admin/users`)
-    if (!res.ok) return getAllRegisteredUsers()
+    if (!res.ok) {
+      return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
+    }
     const remoteUsers = await res.json()
-    if (!Array.isArray(remoteUsers)) return getAllRegisteredUsers()
+    if (!Array.isArray(remoteUsers)) {
+      return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
+    }
 
     const localUsers = readAccounts()
     const byKey = new Map()
@@ -249,9 +255,9 @@ export async function syncUsersFromBackend() {
       String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
     )
     writeAccounts(merged, false)
-    return merged
+    return { users: merged, backendStatus: 'connected', apiBase }
   } catch {
-    return getAllRegisteredUsers()
+    return { users: getAllRegisteredUsers(), backendStatus: 'offline', apiBase }
   }
 }
 
