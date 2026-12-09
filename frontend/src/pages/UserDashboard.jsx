@@ -33,10 +33,7 @@ const DASHBOARD_BY_ROLE = {
 const NAV_BY_ROLE = {
   candidate: [
     { id: 'overview', label: 'Overview', icon: Activity },
-    { id: 'skills', label: 'Skills & NSQF', icon: Award },
-    { id: 'discovery', label: 'College & School Search', icon: Search },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
-    { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   trainer: [
     { id: 'overview', label: 'Faculty Overview', icon: Activity },
