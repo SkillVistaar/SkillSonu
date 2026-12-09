@@ -31,6 +31,7 @@ function readAccounts() {
 function writeAccounts(list) {
   try {
     localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list))
+    window.dispatchEvent(new Event('sv_users_changed'))
   } catch {
     // Ignore storage errors
   }

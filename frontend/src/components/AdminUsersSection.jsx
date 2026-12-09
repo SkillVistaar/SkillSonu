@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import {
   AlertTriangle,
   Ban,
@@ -53,14 +53,23 @@ export default function AdminUsersSection() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionNotice, setActionNotice] = useState('')
 
-  const refreshUsers = () => {
+  const refreshUsers = useCallback(() => {
     const fresh = getAllRegisteredUsers()
     setUsers(fresh)
-    if (viewingUser) {
-      const updatedView = fresh.find((u) => u.id === viewingUser.id) || null
-      setViewingUser(updatedView)
+    setViewingUser((prev) => (prev ? fresh.find((u) => u.id === prev.id) || null : null))
+  }, [])
+
+  useEffect(() => {
+    const onStorageOrFocus = () => refreshUsers()
+    window.addEventListener('storage', onStorageOrFocus)
+    window.addEventListener('sv_users_changed', onStorageOrFocus)
+    window.addEventListener('focus', onStorageOrFocus)
+    return () => {
+      window.removeEventListener('storage', onStorageOrFocus)
+      window.removeEventListener('sv_users_changed', onStorageOrFocus)
+      window.removeEventListener('focus', onStorageOrFocus)
     }
-  }
+  }, [refreshUsers])
 
   // Real, live counts per role + total
   const countCards = useMemo(() => {
