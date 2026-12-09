@@ -6,15 +6,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import models, school_models
+from app import models
 from app.database import Base, engine, get_db
 from app.routers import schools as schools_router
 from app.routers import users as users_router
-from app.services.affiliation_rules import (
-    evaluate_affiliation_eligibility,
-    find_duplicate_institution,
-    record_field_change,
-)
+from app.services.affiliation_rules import record_field_change
 from app.services.importer import import_csv_bytes
 
 Base.metadata.create_all(bind=engine)
