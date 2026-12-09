@@ -93,7 +93,7 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
       onSignOut={onSignOut}
     >
       {activeNav === 'portfolio' ? (
-        <UserPortfolioSection user={user} />
+        <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
       ) : (
         <RoleDashboard
           user={user}
