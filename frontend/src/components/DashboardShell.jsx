@@ -81,15 +81,6 @@ export default function DashboardShell({
 
       {/* Navigation Links */}
       <nav className={`flex-1 py-3 space-y-1.5 overflow-y-auto overflow-x-hidden ${isExpanded ? 'px-2.5' : 'px-2'}`}>
-        {navItems.length > 0 && isExpanded && (
-          <div
-            className={`px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
-              isDark ? 'text-slate-500' : 'text-slate-400'
-            }`}
-          >
-            Navigation
-          </div>
-        )}
         {navItems.map((item) => {
           const Icon = item.icon
           const active = item.id === activeNav
