@@ -67,6 +67,7 @@ class SyncScheduleUpdate(BaseModel):
     enabled: bool
 
 
+@app.get("/")
 @app.get("/api/health")
 def health():
     return {"status": "online", "service": "unified-institution-registry"}
