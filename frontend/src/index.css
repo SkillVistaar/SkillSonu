@@ -2,6 +2,94 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --sv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sv-duration-fast: 180ms;
+  --sv-duration-base: 260ms;
+  --sv-duration-slow: 340ms;
+}
+
 html {
   scroll-behavior: smooth;
+}
+
+/* Unified smooth interactive transitions across the entire platform */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--sv-duration-fast);
+  transition-timing-function: var(--sv-ease);
+}
+
+@keyframes sv-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sv-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sv-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sv-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sv-page-enter {
+  animation: sv-fade-slide-up var(--sv-duration-base) var(--sv-ease) both;
+}
+
+.sv-dropdown-enter {
+  transform-origin: top right;
+  animation: sv-dropdown-in var(--sv-duration-fast) var(--sv-ease) both;
+}
+
+.sv-modal-enter {
+  animation: sv-modal-in var(--sv-duration-base) var(--sv-ease) both;
+}
+
+.sv-backdrop-enter {
+  animation: sv-backdrop-in var(--sv-duration-fast) var(--sv-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

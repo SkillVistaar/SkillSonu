@@ -294,7 +294,7 @@ export default function DashboardShell({
         <aside
           onMouseEnter={() => setSidebarHovered(true)}
           onMouseLeave={() => setSidebarHovered(false)}
-          className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r sticky top-16 h-[calc(100vh-4rem)] transition-all duration-200 ease-out z-30 ${
+          className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r sticky top-16 h-[calc(100vh-4rem)] transition-[width,box-shadow] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] z-30 ${
             desktopExpanded ? 'lg:w-52' : 'lg:w-[56px]'
           } ${sidebarHovered && !sidebarPinned ? 'shadow-xl' : ''} ${
             isDark
@@ -309,11 +309,11 @@ export default function DashboardShell({
         {mobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs sv-backdrop-enter"
               onClick={() => setMobileOpen(false)}
             />
             <aside
-              className={`relative w-60 max-w-[85vw] h-full border-r z-10 ${
+              className={`relative w-60 max-w-[85vw] h-full border-r z-10 sv-page-enter ${
                 isDark
                   ? 'bg-[#0b1120] border-slate-800'
                   : 'bg-white border-slate-200'
@@ -326,7 +326,9 @@ export default function DashboardShell({
 
         {/* Workspace Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto min-w-0">
-          {children}
+          <div key={activeNav} className="sv-page-enter">
+            {children}
+          </div>
         </main>
       </div>
     </div>

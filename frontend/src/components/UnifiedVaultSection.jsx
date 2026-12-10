@@ -558,8 +558,8 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
 
       {/* Inspect & Verify Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col ${cardClass}`}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sv-backdrop-enter">
+          <div className={`sv-modal-enter w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col ${cardClass}`}>
             <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
               <div>
                 <h3 className="text-sm font-bold">{previewDoc.title}</h3>

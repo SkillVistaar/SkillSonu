@@ -177,7 +177,7 @@ export default function NotificationBell({ user, isDark = false, onNavigate }) {
 
       {open && (
         <div
-          className={`absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border shadow-2xl overflow-hidden z-50 ${
+          className={`sv-dropdown-enter absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border shadow-2xl overflow-hidden z-50 ${
             isDark
               ? 'bg-[#0f172a] border-slate-800 text-slate-100'
               : 'bg-white border-slate-200 text-slate-900'
