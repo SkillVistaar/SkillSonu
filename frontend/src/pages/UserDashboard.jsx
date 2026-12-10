@@ -9,13 +9,14 @@ import {
   FileText,
   Landmark,
   School,
-  Search,
+  ShieldCheck,
   UserCheck,
   Users,
 } from 'lucide-react'
 import { USER_TYPES } from '../data/userTypes'
 import DashboardShell from '../components/DashboardShell'
 import UserPortfolioSection from '../components/UserPortfolioSection'
+import UnifiedVaultSection from '../components/UnifiedVaultSection'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -34,12 +35,14 @@ const NAV_BY_ROLE = {
   candidate: [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
+    { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
   ],
   trainer: [
     { id: 'overview', label: 'Faculty Overview', icon: Activity },
     { id: 'batches', label: 'Batches & Courses', icon: BookOpen },
     { id: 'assessments', label: 'ToT & Assessments', icon: CheckSquare },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
+    { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   employer: [
@@ -47,6 +50,7 @@ const NAV_BY_ROLE = {
     { id: 'jobs', label: 'Job Postings & Hiring', icon: Briefcase },
     { id: 'compliance', label: 'Statutory Documents', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
+    { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'profile', label: 'Company Profile (Edit)', icon: UserCheck },
   ],
   institute: [
@@ -54,6 +58,7 @@ const NAV_BY_ROLE = {
     { id: 'programs', label: 'Programs & Batches', icon: School },
     { id: 'accreditation', label: 'Affiliation & Orders', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
+    { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'profile', label: 'Campus Profile (Edit)', icon: UserCheck },
   ],
   government: [
@@ -61,6 +66,7 @@ const NAV_BY_ROLE = {
     { id: 'schemes', label: 'Schemes & Oversight', icon: Award },
     { id: 'approvals', label: 'Institution Requests', icon: Users },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
+    { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'profile', label: 'Officer Profile (Edit)', icon: UserCheck },
   ],
 }
@@ -91,6 +97,8 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
     >
       {activeNav === 'portfolio' ? (
         <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
+      ) : activeNav === 'vault' ? (
+        <UnifiedVaultSection user={user} theme="light" />
       ) : (
         <RoleDashboard
           user={user}
