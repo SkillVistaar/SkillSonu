@@ -31,68 +31,29 @@ export default function DashboardShell({
 
   const renderSidebarContent = (isExpanded) => (
     <div className="flex flex-col h-full">
-      {/* Brand Header */}
+      {/* Mobile Close Row (no platform name in sidebar) */}
       <div
-        className={`h-16 flex items-center border-b transition-all duration-200 ${
-          isExpanded ? 'px-5 justify-between' : 'px-0 justify-center'
+        className={`h-16 flex items-center border-b lg:hidden ${
+          isExpanded ? 'px-4 justify-end' : 'justify-center'
         } ${isDark ? 'border-slate-800' : 'border-slate-200'}`}
       >
         <button
           type="button"
-          onClick={onBackHome}
-          title={brandTitle}
-          className={`flex items-center gap-2.5 text-left focus:outline-none min-w-0 ${
-            isExpanded ? '' : 'justify-center'
+          onClick={() => setMobileOpen(false)}
+          className={`p-1.5 rounded-lg ${
+            isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
           }`}
+          aria-label="Close sidebar"
         >
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 ${
-              isDark
-                ? 'bg-blue-600/20 border border-blue-500/40 text-blue-400'
-                : 'bg-[#0b132b] text-white'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-          </div>
-          {isExpanded && (
-            <div className="min-w-0 whitespace-nowrap">
-              <div
-                className={`text-sm font-bold tracking-tight truncate ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}
-              >
-                {brandTitle}
-              </div>
-              <div
-                className={`text-[10px] truncate ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
-                {brandSubtitle}
-              </div>
-            </div>
-          )}
+          <X className="w-4 h-4" />
         </button>
-
-        {isExpanded && (
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className={`lg:hidden p-1.5 rounded-lg ${
-              isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-100'
-            }`}
-            aria-label="Close sidebar"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       {/* Navigation Links */}
-      <nav className={`flex-1 pt-4 space-y-1.5 overflow-y-auto overflow-x-hidden ${isExpanded ? 'px-3' : 'px-2.5'}`}>
+      <nav className={`flex-1 pt-4 space-y-1.5 overflow-y-auto overflow-x-hidden ${isExpanded ? 'px-2.5' : 'px-1.5'}`}>
         {navItems.length > 0 && isExpanded && (
           <div
-            className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
+            className={`px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
               isDark ? 'text-slate-500' : 'text-slate-400'
             }`}
           >
@@ -109,7 +70,7 @@ export default function DashboardShell({
               title={!isExpanded ? item.label : undefined}
               onClick={() => handleNavClick(item.id)}
               className={`relative w-full flex items-center rounded-xl text-xs font-semibold transition-all duration-150 ${
-                isExpanded ? 'justify-between gap-2.5 px-3 py-2.5' : 'justify-center p-2.5'
+                isExpanded ? 'justify-between gap-2 px-2.5 py-2.5' : 'justify-center p-2'
               } ${
                 active
                   ? isDark
@@ -144,7 +105,7 @@ export default function DashboardShell({
 
       {/* Bottom Footer Actions */}
       <div
-        className={`p-2.5 border-t ${
+        className={`p-2 border-t ${
           isDark ? 'border-slate-800' : 'border-slate-200'
         }`}
       >
@@ -153,7 +114,7 @@ export default function DashboardShell({
           title={!isExpanded ? 'Sign Out' : undefined}
           onClick={onSignOut}
           className={`w-full flex items-center rounded-xl text-xs font-semibold transition-colors ${
-            isExpanded ? 'gap-2.5 px-3 py-2.5' : 'justify-center p-2.5'
+            isExpanded ? 'gap-2.5 px-2.5 py-2.5' : 'justify-center p-2'
           } ${
             isDark
               ? 'text-rose-300 hover:bg-rose-600/20'
@@ -173,12 +134,12 @@ export default function DashboardShell({
         isDark ? 'bg-[#070b14] text-slate-100' : 'bg-slate-50 text-slate-900'
       }`}
     >
-      {/* Desktop Hover-Expandable Sidebar */}
+      {/* Desktop Hover-Expandable Compact Sidebar */}
       <aside
         onMouseEnter={() => setSidebarHovered(true)}
         onMouseLeave={() => setSidebarHovered(false)}
         className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r sticky top-0 h-screen transition-all duration-200 ease-out z-40 ${
-          sidebarHovered ? 'lg:w-64 shadow-xl' : 'lg:w-[72px]'
+          sidebarHovered ? 'lg:w-52 shadow-xl' : 'lg:w-[56px]'
         } ${
           isDark
             ? 'bg-[#0b1120] border-slate-800'
@@ -196,7 +157,7 @@ export default function DashboardShell({
             onClick={() => setMobileOpen(false)}
           />
           <aside
-            className={`relative w-72 max-w-[85vw] h-full border-r z-10 ${
+            className={`relative w-60 max-w-[85vw] h-full border-r z-10 ${
               isDark
                 ? 'bg-[#0b1120] border-slate-800'
                 : 'bg-white border-slate-200'
@@ -229,6 +190,38 @@ export default function DashboardShell({
               aria-label="Open navigation menu"
             >
               <Menu className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="flex items-center gap-2.5 text-left focus:outline-none min-w-0"
+            >
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                  isDark
+                    ? 'bg-blue-600/20 border border-blue-500/40 text-blue-400'
+                    : 'bg-[#0b132b] text-white'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div
+                  className={`text-sm font-bold tracking-tight truncate ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
+                >
+                  {brandTitle}
+                </div>
+                <div
+                  className={`text-[10px] truncate hidden sm:block ${
+                    isDark ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  {brandSubtitle}
+                </div>
+              </div>
             </button>
           </div>
 
