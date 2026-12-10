@@ -51,7 +51,8 @@ function getStatusBadge(status, isDark) {
 
 export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const isDark = theme === 'dark'
-  const [activeTab, setActiveTab] = useState(user?.role === 'admin' ? 'verify' : 'my_vault')
+  const isAdmin = user?.role === 'admin'
+  const [activeTab, setActiveTab] = useState(isAdmin ? 'verify' : 'my_vault')
   const [vaultData, setVaultData] = useState(() => getVaultDocumentsForViewer(user))
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -223,26 +224,32 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
           <div>
             <h2 className="text-lg font-bold tracking-tight">Unified Verification & Document Vault</h2>
             <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Upload official documents and verify submissions across the SkillVistaar platform.
+              {isAdmin
+                ? 'Review and verify official documents submitted across the SkillVistaar platform.'
+                : 'Upload official documents and verify submissions across the SkillVistaar platform.'}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowUploadForm((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
-        >
-          <UploadCloud className="w-4 h-4" />
-          {showUploadForm ? 'Close Upload Form' : 'Upload Document'}
-        </button>
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={() => setShowUploadForm((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
+          >
+            <UploadCloud className="w-4 h-4" />
+            {showUploadForm ? 'Close Upload Form' : 'Upload Document'}
+          </button>
+        )}
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className={`grid grid-cols-2 ${isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-3 sm:gap-4`}>
         {[
           { label: 'Total Vault Docs', value: stats.total, icon: FileText, color: 'text-blue-500' },
-          { label: 'My Uploads', value: stats.myUploads, icon: UploadCloud, color: 'text-indigo-500' },
+          ...(!isAdmin
+            ? [{ label: 'My Uploads', value: stats.myUploads, icon: UploadCloud, color: 'text-indigo-500' }]
+            : []),
           { label: 'Pending / Review Queue', value: stats.pendingQueue, icon: Clock, color: 'text-amber-500' },
           { label: 'Verified Records', value: stats.verified, icon: ShieldCheck, color: 'text-emerald-500' },
         ].map((kpi) => {
@@ -277,7 +284,7 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
       )}
 
       {/* Upload Form */}
-      {showUploadForm && (
+      {!isAdmin && showUploadForm && (
         <form onSubmit={handleUploadSubmit} className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${cardClass}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold">Upload Official Document to Vault</h3>
@@ -400,34 +407,36 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
 
       {/* Mode Tabs & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className={`inline-flex p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('my_vault')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'my_vault'
-                ? 'bg-blue-600 text-white'
-                : isDark
-                ? 'text-slate-400 hover:text-white'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            My Uploads ({vaultData.myDocuments.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('verify')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-              activeTab === 'verify'
-                ? 'bg-blue-600 text-white'
-                : isDark
-                ? 'text-slate-400 hover:text-white'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Verify Others ({vaultData.verifyQueue.length})
-          </button>
-        </div>
+        {!isAdmin && (
+          <div className={`inline-flex p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('my_vault')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                activeTab === 'my_vault'
+                  ? 'bg-blue-600 text-white'
+                  : isDark
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              My Uploads ({vaultData.myDocuments.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('verify')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                activeTab === 'verify'
+                  ? 'bg-blue-600 text-white'
+                  : isDark
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Verify Others ({vaultData.verifyQueue.length})
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 sm:max-w-lg">
           <div className="relative flex-1">
