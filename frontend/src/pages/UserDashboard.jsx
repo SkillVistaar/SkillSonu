@@ -7,6 +7,7 @@ import {
   CheckSquare,
   FileCheck2,
   FileText,
+  History,
   Landmark,
   School,
   ShieldCheck,
@@ -17,6 +18,7 @@ import { USER_TYPES } from '../data/userTypes'
 import DashboardShell from '../components/DashboardShell'
 import UserPortfolioSection from '../components/UserPortfolioSection'
 import UnifiedVaultSection from '../components/UnifiedVaultSection'
+import ActivityHistorySection from '../components/ActivityHistorySection'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -36,6 +38,7 @@ const NAV_BY_ROLE = {
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'activity', label: 'Action History', icon: History },
   ],
   trainer: [
     { id: 'overview', label: 'Faculty Overview', icon: Activity },
@@ -43,6 +46,7 @@ const NAV_BY_ROLE = {
     { id: 'assessments', label: 'ToT & Assessments', icon: CheckSquare },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   employer: [
@@ -51,6 +55,7 @@ const NAV_BY_ROLE = {
     { id: 'compliance', label: 'Statutory Documents', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Company Profile (Edit)', icon: UserCheck },
   ],
   institute: [
@@ -59,6 +64,7 @@ const NAV_BY_ROLE = {
     { id: 'accreditation', label: 'Affiliation & Orders', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Campus Profile (Edit)', icon: UserCheck },
   ],
   government: [
@@ -67,6 +73,7 @@ const NAV_BY_ROLE = {
     { id: 'approvals', label: 'Institution Requests', icon: Users },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Officer Profile (Edit)', icon: UserCheck },
   ],
 }
@@ -99,6 +106,8 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
         <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
       ) : activeNav === 'vault' ? (
         <UnifiedVaultSection user={user} theme="light" />
+      ) : activeNav === 'activity' ? (
+        <ActivityHistorySection user={user} theme="light" onNavigate={setActiveNav} />
       ) : (
         <RoleDashboard
           user={user}

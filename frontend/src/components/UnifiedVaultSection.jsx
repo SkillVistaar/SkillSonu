@@ -196,7 +196,7 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   }
 
   const handleDelete = (docId) => {
-    deleteVaultDocument(docId)
+    deleteVaultDocument(docId, user)
     if (previewDoc?.id === docId) setPreviewDoc(null)
     setNotice('Document removed from Unified Vault.')
     reloadVault()

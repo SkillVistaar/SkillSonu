@@ -1,3 +1,5 @@
+import { logUserActivity } from './activityStore'
+
 const VAULT_STORAGE_KEY = 'sv_unified_vault_v1'
 
 export const VAULT_CATEGORIES = [
@@ -122,6 +124,23 @@ export function uploadVaultDocument(user, payload) {
 
   const next = [record, ...readVault()]
   writeVault(next)
+  logUserActivity(user, {
+    actionType: 'VAULT_UPLOAD',
+    title: `Uploaded "${record.title}" to Unified Vault`,
+    description: `Submitted ${record.category} document (${record.fileName}) for verification.`,
+    category: 'Unified Vault',
+    targetNav: 'vault',
+    targetLabel: 'Open Unified Vault',
+    metadata: {
+      documentId: record.id,
+      title: record.title,
+      category: record.category,
+      fileName: record.fileName,
+      referenceNumber: record.referenceNumber || '—',
+      issuingAuthority: record.issuingAuthority || '—',
+      targetVerifierRole: record.targetVerifierRole,
+    },
+  })
   return record
 }
 
@@ -163,11 +182,46 @@ export function updateVaultVerification(docId, verifierUser, nextStatus, remarks
   })
 
   writeVault(next)
+  if (updatedRecord) {
+    logUserActivity(verifierUser, {
+      actionType: 'VAULT_VERIFY',
+      title: `Marked "${updatedRecord.title}" as ${nextStatus}`,
+      description: `Reviewed ${updatedRecord.ownerName}'s submission (${updatedRecord.id}).`,
+      category: 'Unified Vault',
+      targetNav: 'vault',
+      targetLabel: 'Open Unified Vault',
+      metadata: {
+        documentId: updatedRecord.id,
+        title: updatedRecord.title,
+        submittedBy: updatedRecord.ownerName,
+        decision: nextStatus,
+        remarks: (remarks || '').trim() || '—',
+      },
+    })
+  }
   return updatedRecord
 }
 
-export function deleteVaultDocument(docId) {
-  const next = readVault().filter((doc) => doc.id !== docId)
+export function deleteVaultDocument(docId, actorUser = null) {
+  const existing = readVault()
+  const target = existing.find((doc) => doc.id === docId)
+  const next = existing.filter((doc) => doc.id !== docId)
   writeVault(next)
+  if (target && (actorUser || target.ownerId)) {
+    logUserActivity(actorUser || target.ownerId, {
+      actionType: 'VAULT_DELETE',
+      title: `Removed "${target.title}" from Unified Vault`,
+      description: `Deleted document ${target.id} (${target.fileName}).`,
+      category: 'Unified Vault',
+      targetNav: 'vault',
+      targetLabel: 'Open Unified Vault',
+      metadata: {
+        documentId: target.id,
+        title: target.title,
+        category: target.category,
+        fileName: target.fileName,
+      },
+    })
+  }
   return next
 }

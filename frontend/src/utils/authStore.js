@@ -1,3 +1,5 @@
+import { logUserActivity } from './activityStore'
+
 const ACCOUNTS_KEY = 'sv_user_accounts'
 const SESSION_KEY = 'sv_active_session'
 
@@ -112,6 +114,21 @@ export function saveUserAccount({
     }).catch(() => {})
   }
 
+  logUserActivity(record.id, {
+    actionType: 'ACCOUNT_REGISTERED',
+    title: 'Registered SkillVistaar Account',
+    description: `Created ${record.roleName} account (${record.username || record.email}).`,
+    category: 'Authentication',
+    targetNav: 'portfolio',
+    targetLabel: 'View My Portfolio',
+    metadata: {
+      role: record.roleName,
+      username: record.username,
+      email: record.email,
+      mobile: record.mobile,
+    },
+  })
+
   return record
 }
 
@@ -201,6 +218,20 @@ export function authenticateUser(identifier, password, remember = true) {
     // Ignore storage errors
   }
 
+  logUserActivity(session.id, {
+    actionType: 'SIGN_IN',
+    title: 'Signed In to Workspace',
+    description: `Authenticated as ${session.username || session.email} (${session.roleName}).`,
+    category: 'Authentication',
+    targetNav: session.role === 'admin' ? 'users' : 'overview',
+    targetLabel: session.role === 'admin' ? 'Open User Registry' : 'Open Overview',
+    metadata: {
+      identifier: rawId,
+      rememberDevice: remember,
+      role: session.roleName,
+    },
+  })
+
   return { ok: true, user: session }
 }
 
@@ -229,6 +260,19 @@ export async function authenticateUserAsync(identifier, password, remember = tru
     } catch {
       // Ignore storage errors
     }
+    logUserActivity(session.id, {
+      actionType: 'SIGN_IN',
+      title: 'Signed In to Workspace',
+      description: `Authenticated via backend as ${session.username || session.email}.`,
+      category: 'Authentication',
+      targetNav: session.role === 'admin' ? 'users' : 'overview',
+      targetLabel: session.role === 'admin' ? 'Open User Registry' : 'Open Overview',
+      metadata: {
+        identifier,
+        rememberDevice: remember,
+        role: session.roleName,
+      },
+    })
     return { ok: true, user: session }
   } catch {
     return localResult
@@ -245,6 +289,18 @@ export function getActiveSession() {
 }
 
 export function clearActiveSession() {
+  const active = getActiveSession()
+  if (active?.id) {
+    logUserActivity(active.id, {
+      actionType: 'SIGN_OUT',
+      title: 'Signed Out of Workspace',
+      description: `Ended session for ${active.username || active.email}.`,
+      category: 'Authentication',
+      targetNav: active.role === 'admin' ? 'users' : 'overview',
+      targetLabel: 'Open Overview',
+      metadata: { username: active.username, email: active.email },
+    })
+  }
   try {
     localStorage.removeItem(SESSION_KEY)
     sessionStorage.removeItem(SESSION_KEY)
@@ -260,10 +316,24 @@ export function getAllRegisteredUsers() {
 }
 
 export function updateUserAccountStatus(userId, nextStatus) {
+  const target = readAccounts().find((acc) => acc.id === userId)
   const updated = readAccounts().map((acc) =>
     acc.id === userId ? { ...acc, status: nextStatus, updatedAt: new Date().toISOString() } : acc
   )
   writeAccounts(updated)
+  logUserActivity(ADMIN_ACCOUNT.id, {
+    actionType: 'ADMIN_STATUS_UPDATE',
+    title: `Changed User Status to ${nextStatus}`,
+    description: `Updated account ${target?.username || target?.email || userId} to ${nextStatus}.`,
+    category: 'Admin Control',
+    targetNav: 'users',
+    targetLabel: 'Open User Registry',
+    metadata: {
+      targetUserId: userId,
+      targetUser: target?.username || target?.email || userId,
+      newStatus: nextStatus,
+    },
+  })
   const apiBase = getApiBaseUrl()
   if (apiBase) {
     fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}/status`, {
@@ -277,6 +347,7 @@ export function updateUserAccountStatus(userId, nextStatus) {
 
 export function warnUserAccount(userId, reason = 'Policy / Profile compliance warning') {
   const cleanReason = reason.trim() || 'Official Admin Warning'
+  const target = readAccounts().find((acc) => acc.id === userId)
   const updated = readAccounts().map((acc) => {
     if (acc.id !== userId) return acc
     const warnings = Array.isArray(acc.warnings) ? acc.warnings : []
@@ -295,6 +366,19 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
     }
   })
   writeAccounts(updated)
+  logUserActivity(ADMIN_ACCOUNT.id, {
+    actionType: 'ADMIN_WARN_USER',
+    title: 'Issued Official Warning',
+    description: `Warned ${target?.username || target?.email || userId}: ${cleanReason}`,
+    category: 'Admin Control',
+    targetNav: 'users',
+    targetLabel: 'Open User Registry',
+    metadata: {
+      targetUserId: userId,
+      targetUser: target?.username || target?.email || userId,
+      reason: cleanReason,
+    },
+  })
   const apiBase = getApiBaseUrl()
   if (apiBase) {
     fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}/warn`, {
@@ -307,8 +391,22 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
 }
 
 export function deleteUserAccount(userId) {
+  const target = readAccounts().find((acc) => acc.id === userId)
   const updated = readAccounts().filter((acc) => acc.id !== userId)
   writeAccounts(updated)
+  logUserActivity(ADMIN_ACCOUNT.id, {
+    actionType: 'ADMIN_DELETE_USER',
+    title: 'Deleted Platform User',
+    description: `Removed account ${target?.username || target?.email || userId} from registry.`,
+    category: 'Admin Control',
+    targetNav: 'users',
+    targetLabel: 'Open User Registry',
+    metadata: {
+      deletedUserId: userId,
+      deletedUser: target?.username || target?.email || userId,
+      role: target?.roleName || target?.role || '—',
+    },
+  })
   const apiBase = getApiBaseUrl()
   if (apiBase) {
     fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}`, {
@@ -370,6 +468,18 @@ export function updateUserAccountProfile(userId, updatedProfile) {
       : acc
   )
   writeAccounts(updated)
+  logUserActivity(userId, {
+    actionType: 'PROFILE_UPDATED',
+    title: 'Updated Profile Information',
+    description: `Updated ${Object.keys(updatedProfile || {}).length} profile field(s).`,
+    category: 'Profile',
+    targetNav: 'portfolio',
+    targetLabel: 'View My Portfolio',
+    metadata: {
+      updatedFields: Object.keys(updatedProfile || {}).join(', ') || 'Profile',
+      ...updatedProfile,
+    },
+  })
 
   const currentSession = getActiveSession()
   if (currentSession && currentSession.id === userId) {

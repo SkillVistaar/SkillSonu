@@ -15,6 +15,7 @@ import {
   getNotificationsForUser,
   markAllNotificationsRead,
 } from '../utils/notificationStore'
+import { logUserActivity } from '../utils/activityStore'
 
 function getSeverityIcon(severity) {
   switch (severity) {
@@ -89,6 +90,19 @@ export default function NotificationBell({ user, isDark = false, onNavigate }) {
   const handleVisitNotification = (item) => {
     if (!user?.id) return
     dismissNotification(user.id, item.id)
+    logUserActivity(user, {
+      actionType: 'NOTIFICATION_VISIT',
+      title: `Visited notification: ${item.title}`,
+      description: item.message,
+      category: 'Notifications',
+      targetNav: item.targetNav || 'overview',
+      targetLabel: item.actionLabel || 'Revisit Section',
+      metadata: {
+        notificationId: item.id,
+        category: item.category,
+        redirectedTo: item.targetNav || 'overview',
+      },
+    })
     reload()
     setOpen(false)
     if (item.targetNav && onNavigate) {
@@ -100,12 +114,31 @@ export default function NotificationBell({ user, isDark = false, onNavigate }) {
     e.stopPropagation()
     if (!user?.id) return
     dismissNotification(user.id, id)
+    logUserActivity(user, {
+      actionType: 'NOTIFICATION_DISMISS',
+      title: 'Dismissed notification',
+      description: `Removed notification ${id} from the notification bar.`,
+      category: 'Notifications',
+      targetNav: 'overview',
+      targetLabel: 'Open Overview',
+      metadata: { notificationId: id },
+    })
     reload()
   }
 
   const handleMarkAll = () => {
     if (!user?.id) return
+    const count = notifications.length
     markAllNotificationsRead(user)
+    logUserActivity(user, {
+      actionType: 'NOTIFICATION_CLEAR_ALL',
+      title: 'Marked all notifications as read',
+      description: `Cleared ${count} unread notification(s).`,
+      category: 'Notifications',
+      targetNav: 'overview',
+      targetLabel: 'Open Overview',
+      metadata: { clearedCount: count },
+    })
     reload()
   }
 
