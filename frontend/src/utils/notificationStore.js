@@ -2,6 +2,7 @@ import { getAllRegisteredUsers } from './authStore'
 
 const NOTIF_STORAGE_KEY = 'sv_notifications_v1'
 const READ_STORAGE_KEY = 'sv_notifications_read_v1'
+const DISMISSED_STORAGE_KEY = 'sv_notifications_dismissed_v1'
 
 function readMap(key) {
   try {
@@ -52,6 +53,8 @@ export function pushNotification(targetUserId, notification) {
     message: notification.message || '',
     category: notification.category || 'System',
     severity: notification.severity || 'info', // 'info' | 'success' | 'warning' | 'alert'
+    targetNav: notification.targetNav || 'overview',
+    actionLabel: notification.actionLabel || 'Open',
     createdAt: notification.createdAt || new Date().toISOString(),
   }
   // Deduplicate by id
@@ -72,6 +75,8 @@ function buildDerivedNotifications(user) {
       message: 'Unified platform user registry and backend sync are ready.',
       category: 'System',
       severity: 'info',
+      targetNav: 'users',
+      actionLabel: 'Open User Registry',
       createdAt: user.createdAt || new Date().toISOString(),
     })
 
@@ -90,6 +95,8 @@ function buildDerivedNotifications(user) {
         message: `${displayName} (${u.username || u.email}) joined the platform.`,
         category: 'User Registry',
         severity: 'success',
+        targetNav: 'users',
+        actionLabel: 'View in Registry',
         createdAt: u.createdAt || new Date().toISOString(),
       })
     }
@@ -103,6 +110,8 @@ function buildDerivedNotifications(user) {
     message: `Your account (${user.username || user.email}) is verified and active.`,
     category: 'Account',
     severity: 'success',
+    targetNav: 'overview',
+    actionLabel: 'Go to Overview',
     createdAt: user.createdAt || new Date().toISOString(),
   })
 
@@ -113,6 +122,8 @@ function buildDerivedNotifications(user) {
       message: 'Your official profile details were updated and saved.',
       category: 'Profile',
       severity: 'info',
+      targetNav: 'portfolio',
+      actionLabel: 'View in Portfolio',
       createdAt: user.updatedAt,
     })
   }
@@ -124,6 +135,8 @@ function buildDerivedNotifications(user) {
       message: 'Your account has been suspended by SkillVistaar Administration.',
       category: 'Compliance',
       severity: 'alert',
+      targetNav: 'portfolio',
+      actionLabel: 'View Account Status',
       createdAt: user.updatedAt || new Date().toISOString(),
     })
   }
@@ -136,6 +149,8 @@ function buildDerivedNotifications(user) {
         message: w.reason || 'Policy / Profile compliance warning',
         category: 'Compliance',
         severity: 'warning',
+        targetNav: 'portfolio',
+        actionLabel: 'View Warning Details',
         createdAt: w.issuedAt || user.updatedAt || new Date().toISOString(),
       })
     }
@@ -148,14 +163,18 @@ export function getNotificationsForUser(user) {
   if (!user?.id) return []
   const store = readMap(NOTIF_STORAGE_KEY)
   const readMapData = readMap(READ_STORAGE_KEY)
+  const dismissedMapData = readMap(DISMISSED_STORAGE_KEY)
   const readSet = new Set(Array.isArray(readMapData[user.id]) ? readMapData[user.id] : [])
+  const dismissedSet = new Set(
+    Array.isArray(dismissedMapData[user.id]) ? dismissedMapData[user.id] : []
+  )
 
   const storedList = Array.isArray(store[user.id]) ? store[user.id] : []
   const derivedList = buildDerivedNotifications(user)
 
   const byId = new Map()
   for (const item of [...storedList, ...derivedList]) {
-    if (!byId.has(item.id)) {
+    if (!dismissedSet.has(item.id) && !byId.has(item.id)) {
       byId.set(item.id, {
         ...item,
         read: readSet.has(item.id),
@@ -166,6 +185,18 @@ export function getNotificationsForUser(user) {
   return Array.from(byId.values()).sort((a, b) =>
     String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
   )
+}
+
+export function dismissNotification(userId, notificationId) {
+  if (!userId || !notificationId) return
+  const dismissedMapData = readMap(DISMISSED_STORAGE_KEY)
+  const current = new Set(
+    Array.isArray(dismissedMapData[userId]) ? dismissedMapData[userId] : []
+  )
+  current.add(notificationId)
+  dismissedMapData[userId] = Array.from(current).slice(-300)
+  writeMap(DISMISSED_STORAGE_KEY, dismissedMapData)
+  emitNotificationChange()
 }
 
 export function markNotificationRead(userId, notificationId) {

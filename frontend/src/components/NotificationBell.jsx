@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  ArrowUpRight,
   Bell,
   CheckCheck,
   CheckCircle2,
   Info,
   ShieldAlert,
+  X,
 } from 'lucide-react'
 import {
+  dismissNotification,
   formatRelativeTime,
   getNotificationsForUser,
   markAllNotificationsRead,
-  markNotificationRead,
 } from '../utils/notificationStore'
 
 function getSeverityIcon(severity) {
@@ -27,7 +29,7 @@ function getSeverityIcon(severity) {
   }
 }
 
-export default function NotificationBell({ user, isDark = false }) {
+export default function NotificationBell({ user, isDark = false, onNavigate }) {
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('all') // 'all' | 'unread'
   const [notifications, setNotifications] = useState(() => getNotificationsForUser(user))
@@ -93,9 +95,20 @@ export default function NotificationBell({ user, isDark = false }) {
     }, 160)
   }
 
-  const handleMarkOne = (id) => {
+  const handleVisitNotification = (item) => {
     if (!user?.id) return
-    markNotificationRead(user.id, id)
+    dismissNotification(user.id, item.id)
+    reload()
+    setOpen(false)
+    if (item.targetNav && onNavigate) {
+      onNavigate(item.targetNav)
+    }
+  }
+
+  const handleCutNotification = (e, id) => {
+    e.stopPropagation()
+    if (!user?.id) return
+    dismissNotification(user.id, id)
     reload()
   }
 
@@ -247,11 +260,18 @@ export default function NotificationBell({ user, isDark = false }) {
               </div>
             ) : (
               visibleItems.map((item) => (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onClick={() => handleMarkOne(item.id)}
-                  className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors ${
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleVisitNotification(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleVisitNotification(item)
+                    }
+                  }}
+                  className={`group w-full text-left px-4 py-3 flex items-start gap-3 cursor-pointer transition-colors ${
                     isDark
                       ? `border-slate-800 hover:bg-slate-800/50 ${
                           !item.read ? 'bg-blue-500/5' : ''
@@ -265,13 +285,28 @@ export default function NotificationBell({ user, isDark = false }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold truncate">{item.title}</span>
-                      <span
-                        className={`text-[10px] shrink-0 ${
-                          isDark ? 'text-slate-500' : 'text-slate-400'
-                        }`}
-                      >
-                        {formatRelativeTime(item.createdAt)}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-[10px] ${
+                            isDark ? 'text-slate-500' : 'text-slate-400'
+                          }`}
+                        >
+                          {formatRelativeTime(item.createdAt)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleCutNotification(e, item.id)}
+                          title="Dismiss notification"
+                          aria-label="Dismiss notification"
+                          className={`p-1 rounded-md transition-colors ${
+                            isDark
+                              ? 'text-slate-500 hover:text-rose-400 hover:bg-slate-700/70'
+                              : 'text-slate-400 hover:text-rose-600 hover:bg-slate-200/70'
+                          }`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                     {item.message && (
                       <p
@@ -282,25 +317,37 @@ export default function NotificationBell({ user, isDark = false }) {
                         {item.message}
                       </p>
                     )}
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                            isDark
+                              ? 'bg-slate-800 text-slate-300'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {item.category}
+                        </span>
+                        {!item.read && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-500">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                            New
+                          </span>
+                        )}
+                      </div>
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                        className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${
                           isDark
-                            ? 'bg-slate-800 text-slate-300'
-                            : 'bg-slate-100 text-slate-600'
+                            ? 'text-blue-400 group-hover:text-blue-300'
+                            : 'text-blue-600 group-hover:text-blue-700'
                         }`}
                       >
-                        {item.category}
+                        {item.actionLabel || 'Open'}
+                        <ArrowUpRight className="w-3 h-3" />
                       </span>
-                      {!item.read && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-500">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                          New
-                        </span>
-                      )}
                     </div>
                   </div>
-                </button>
+                </div>
               ))
             )}
           </div>

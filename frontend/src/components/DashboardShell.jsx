@@ -215,7 +215,7 @@ export default function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <NotificationBell user={user} isDark={isDark} />
+            <NotificationBell user={user} isDark={isDark} onNavigate={onSelectNav} />
 
             <div
               className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
