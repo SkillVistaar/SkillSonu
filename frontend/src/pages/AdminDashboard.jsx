@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { History, Home, ShieldCheck, Users } from 'lucide-react'
+import { History, Home, ShieldCheck, UserCheck, Users } from 'lucide-react'
 import DashboardShell from '../components/DashboardShell'
 import AdminHomeSection from '../components/AdminHomeSection'
 import AdminUsersSection from '../components/AdminUsersSection'
+import AccountVerificationSection from '../components/AccountVerificationSection'
 import UnifiedVaultSection from '../components/UnifiedVaultSection'
 import ActivityHistorySection from '../components/ActivityHistorySection'
 
 const ADMIN_NAV = [
   { id: 'overview', label: 'Home', icon: Home },
   { id: 'users', label: 'All Platform Users', icon: Users },
+  { id: 'verifications', label: 'Account Verifications', icon: UserCheck },
   { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
   { id: 'activity', label: 'Action History', icon: History },
 ]
@@ -33,6 +35,8 @@ export default function AdminDashboard({ adminUser, onSignOut, onBackPortal }) {
         <AdminHomeSection adminUser={adminUser} onNavigate={setActiveNav} />
       ) : activeNav === 'users' ? (
         <AdminUsersSection />
+      ) : activeNav === 'verifications' ? (
+        <AccountVerificationSection verifierUser={adminUser} theme="dark" />
       ) : activeNav === 'vault' ? (
         <UnifiedVaultSection user={adminUser} theme="dark" />
       ) : activeNav === 'activity' ? (

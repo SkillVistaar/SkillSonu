@@ -1,4 +1,5 @@
 import { logUserActivity } from './activityStore'
+import { VERIFICATION_REQUIRED_ROLES, canVerifyAccount } from './verificationRules'
 
 const ACCOUNTS_KEY = 'sv_user_accounts'
 const SESSION_KEY = 'sv_active_session'
@@ -88,6 +89,13 @@ export function saveUserAccount({
   const cleanPhone = normalizePhone(mobile)
   const cleanUsername = normalizeIdentifier(username)
 
+  const enrichedProfile = {
+    ...profile,
+    accountVerificationStatus:
+      profile.accountVerificationStatus ||
+      (VERIFICATION_REQUIRED_ROLES.has(role) ? 'Pending Verification' : 'Verified'),
+  }
+
   const record = {
     id: `USR-${Date.now()}`,
     role,
@@ -96,7 +104,7 @@ export function saveUserAccount({
     email: cleanEmail,
     mobile: cleanPhone,
     password,
-    profile,
+    profile: enrichedProfile,
     createdAt: new Date().toISOString(),
   }
 
@@ -499,6 +507,124 @@ export function updateUserAccountProfile(userId, updatedProfile) {
     return nextSession
   }
   return null
+}
+
+export async function verifyTargetAccountAsync(
+  verifierUser,
+  targetUserId,
+  decision,
+  remarks = ''
+) {
+  const accounts = readAccounts()
+  const target = accounts.find((acc) => acc.id === targetUserId)
+  if (!target) {
+    return { ok: false, error: 'Target account not found.' }
+  }
+  if (!canVerifyAccount(verifierUser, target)) {
+    return {
+      ok: false,
+      error: 'You are not authorized to verify this account under the platform hierarchy.',
+    }
+  }
+
+  const now = new Date().toISOString()
+  const verifierName =
+    verifierUser?.profile?.fullName ||
+    verifierUser?.profile?.nodalOfficerName ||
+    verifierUser?.username ||
+    verifierUser?.email ||
+    'Authorized Verifier'
+
+  const verificationPatch = {
+    accountVerificationStatus: decision,
+    verifiedBy: {
+      id: verifierUser.id,
+      name: verifierName,
+      role: verifierUser.role,
+      roleName: verifierUser.roleName || verifierUser.role,
+      adminTier: verifierUser.profile?.adminTier || null,
+    },
+    verifiedAt: now,
+    verificationRemarks: (remarks || '').trim(),
+  }
+
+  const updated = accounts.map((acc) =>
+    acc.id === targetUserId
+      ? {
+          ...acc,
+          profile: { ...(acc.profile || {}), ...verificationPatch },
+          updatedAt: now,
+        }
+      : acc
+  )
+  writeAccounts(updated)
+
+  logUserActivity(verifierUser.id, {
+    actionType: decision === 'Verified' ? 'ACCOUNT_VERIFIED' : 'ACCOUNT_REJECTED',
+    title: `${decision === 'Verified' ? 'Verified' : 'Rejected'} ${target.roleName} Account`,
+    description: `${decision} ${target.username || target.email}${
+      target.profile?.adminTier ? ` (${target.profile.adminTier})` : ''
+    }.`,
+    category: verifierUser.role === 'admin' ? 'Admin Control' : 'System',
+    targetNav: 'verifications',
+    targetLabel: 'Open Account Verifications',
+    metadata: {
+      targetUserId: target.id,
+      targetUsername: target.username,
+      targetRole: target.roleName,
+      targetTier: target.profile?.adminTier || '—',
+      state: target.profile?.state || '—',
+      district: target.profile?.district || '—',
+      decision,
+      remarks: (remarks || '').trim() || '—',
+    },
+  })
+
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    try {
+      await fetch(`${apiBase}/api/users/${encodeURIComponent(targetUserId)}/profile`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: verificationPatch }),
+      })
+    } catch {
+      // Local update succeeded; backend sync will reconcile
+    }
+  }
+
+  return { ok: true, users: getAllRegisteredUsers() }
+}
+
+export async function refreshActiveSessionFromBackend() {
+  const currentSession = getActiveSession()
+  if (!currentSession) return null
+  const { users, backendStatus } = await syncUsersFromBackend()
+  const fresh = users.find(
+    (u) =>
+      u.id === currentSession.id ||
+      (u.email && u.email === currentSession.email) ||
+      (u.username && u.username === currentSession.username)
+  )
+  if (!fresh) return { session: currentSession, backendStatus }
+
+  const nextSession = {
+    ...currentSession,
+    status: fresh.status || currentSession.status,
+    warnings: fresh.warnings || currentSession.warnings || [],
+    profile: { ...(currentSession.profile || {}), ...(fresh.profile || {}) },
+    updatedAt: fresh.updatedAt || currentSession.updatedAt,
+  }
+  try {
+    if (localStorage.getItem(SESSION_KEY)) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+    } else {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { session: nextSession, backendStatus }
 }
 
 export function validateStrongPassword(password = '') {

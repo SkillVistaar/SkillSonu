@@ -19,6 +19,9 @@ import DashboardShell from '../components/DashboardShell'
 import UserPortfolioSection from '../components/UserPortfolioSection'
 import UnifiedVaultSection from '../components/UnifiedVaultSection'
 import ActivityHistorySection from '../components/ActivityHistorySection'
+import PendingVerificationPage from '../components/PendingVerificationPage'
+import AccountVerificationSection from '../components/AccountVerificationSection'
+import { isAccountVerified } from '../utils/verificationRules'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -69,6 +72,7 @@ const NAV_BY_ROLE = {
   ],
   government: [
     { id: 'overview', label: 'Jurisdiction Overview', icon: Landmark },
+    { id: 'verifications', label: 'Account Verifications', icon: UserCheck },
     { id: 'schemes', label: 'Schemes & Oversight', icon: Award },
     { id: 'approvals', label: 'Institution Requests', icon: Users },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
@@ -80,12 +84,27 @@ const NAV_BY_ROLE = {
 
 export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBackHome }) {
   const roleMeta = USER_TYPES.find((r) => r.id === user?.role) || USER_TYPES[0]
-  const navItems = NAV_BY_ROLE[user?.role] || NAV_BY_ROLE.candidate
+  const rawNavItems = NAV_BY_ROLE[user?.role] || NAV_BY_ROLE.candidate
+  const navItems =
+    user?.role === 'government' && user?.profile?.adminTier === 'Local Government'
+      ? rawNavItems.filter((item) => item.id !== 'verifications')
+      : rawNavItems
   const [activeNav, setActiveNav] = useState(navItems[0]?.id || 'overview')
 
   useEffect(() => {
     setActiveNav(navItems[0]?.id || 'overview')
   }, [user?.role])
+
+  if (!isAccountVerified(user)) {
+    return (
+      <PendingVerificationPage
+        user={user}
+        onSessionUpdate={onSessionUpdate}
+        onSignOut={onSignOut}
+        onBackHome={onBackHome}
+      />
+    )
+  }
 
   const RoleDashboard = DASHBOARD_BY_ROLE[user?.role] || CandidateDashboard
 
@@ -106,6 +125,8 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
         <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
       ) : activeNav === 'vault' ? (
         <UnifiedVaultSection user={user} theme="light" />
+      ) : activeNav === 'verifications' ? (
+        <AccountVerificationSection verifierUser={user} theme="light" />
       ) : activeNav === 'activity' ? (
         <ActivityHistorySection user={user} theme="light" onNavigate={setActiveNav} />
       ) : (
