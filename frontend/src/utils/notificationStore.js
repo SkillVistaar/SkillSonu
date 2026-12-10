@@ -174,10 +174,10 @@ export function getNotificationsForUser(user) {
 
   const byId = new Map()
   for (const item of [...storedList, ...derivedList]) {
-    if (!dismissedSet.has(item.id) && !byId.has(item.id)) {
+    if (!readSet.has(item.id) && !dismissedSet.has(item.id) && !byId.has(item.id)) {
       byId.set(item.id, {
         ...item,
-        read: readSet.has(item.id),
+        read: false,
       })
     }
   }
