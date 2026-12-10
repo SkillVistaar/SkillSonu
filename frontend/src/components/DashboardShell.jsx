@@ -4,9 +4,13 @@ import {
   Layers,
   LogOut,
   Menu,
+  Pin,
+  PinOff,
   X,
 } from 'lucide-react'
 import NotificationBell from './NotificationBell'
+
+const SIDEBAR_PIN_KEY = 'sv_sidebar_pinned'
 
 export default function DashboardShell({
   theme = 'light', // 'light' | 'dark'
@@ -22,7 +26,28 @@ export default function DashboardShell({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sidebarHovered, setSidebarHovered] = useState(false)
+  const [sidebarPinned, setSidebarPinned] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_PIN_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
   const isDark = theme === 'dark'
+
+  const toggleSidebarMode = () => {
+    setSidebarPinned((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem(SIDEBAR_PIN_KEY, String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
+
+  const desktopExpanded = sidebarPinned || sidebarHovered
 
   const handleNavClick = (id) => {
     if (onSelectNav) onSelectNav(id)
@@ -110,28 +135,63 @@ export default function DashboardShell({
         })}
       </nav>
 
-      {/* Bottom Footer Actions */}
-      <div
-        className={`p-2 border-t ${
-          isDark ? 'border-slate-800' : 'border-slate-200'
-        }`}
-      >
-        <button
-          type="button"
-          title={!isExpanded ? 'Sign Out' : undefined}
-          onClick={onSignOut}
-          className={`flex items-center rounded-xl text-xs font-semibold transition-colors ${
-            isExpanded ? 'w-full gap-2.5 px-3 py-2.5' : 'w-9 h-9 mx-auto justify-center'
-          } ${
-            isDark
-              ? 'text-rose-300 hover:bg-rose-600/20'
-              : 'text-rose-700 hover:bg-rose-50'
+      {/* Bottom Footer Actions: Hover / Fixed Sidebar Mode Toggle */}
+      {!isMobile && (
+        <div
+          className={`p-2 border-t ${
+            isDark ? 'border-slate-800' : 'border-slate-200'
           }`}
         >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {isExpanded && <span className="whitespace-nowrap">Sign Out</span>}
-        </button>
-      </div>
+          <button
+            type="button"
+            title={
+              sidebarPinned
+                ? 'Fixed Mode (Click to switch to Hover)'
+                : 'Hover Mode (Click to switch to Fixed)'
+            }
+            onClick={toggleSidebarMode}
+            className={`flex items-center rounded-xl text-xs font-semibold transition-colors ${
+              isExpanded ? 'w-full justify-between gap-2 px-3 py-2.5' : 'w-9 h-9 mx-auto justify-center'
+            } ${
+              sidebarPinned
+                ? isDark
+                  ? 'bg-blue-600/20 text-blue-300 hover:bg-blue-600/30 border border-blue-500/30'
+                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
+                : isDark
+                ? 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              {sidebarPinned ? (
+                <PinOff className="w-4 h-4 shrink-0" />
+              ) : (
+                <Pin className="w-4 h-4 shrink-0" />
+              )}
+              {isExpanded && (
+                <span className="whitespace-nowrap truncate">
+                  {sidebarPinned ? 'Fixed Mode' : 'Hover Mode'}
+                </span>
+              )}
+            </span>
+            {isExpanded && (
+              <span
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 ${
+                  sidebarPinned
+                    ? isDark
+                      ? 'bg-blue-500/20 text-blue-300'
+                      : 'bg-blue-100 text-blue-700'
+                    : isDark
+                    ? 'bg-slate-800 text-slate-400'
+                    : 'bg-slate-200/80 text-slate-600'
+                }`}
+              >
+                {sidebarPinned ? 'PIN' : 'AUTO'}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   )
 
@@ -239,19 +299,19 @@ export default function DashboardShell({
 
       {/* Body: Slim Hover Sidebar + Workspace Content */}
       <div className="flex-1 flex min-w-0">
-        {/* Desktop Hover-Expandable Compact Sidebar */}
+        {/* Desktop Hover/Fixed Compact Sidebar */}
         <aside
           onMouseEnter={() => setSidebarHovered(true)}
           onMouseLeave={() => setSidebarHovered(false)}
           className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r sticky top-16 h-[calc(100vh-4rem)] transition-all duration-200 ease-out z-30 ${
-            sidebarHovered ? 'lg:w-52 shadow-xl' : 'lg:w-[56px]'
-          } ${
+            desktopExpanded ? 'lg:w-52' : 'lg:w-[56px]'
+          } ${sidebarHovered && !sidebarPinned ? 'shadow-xl' : ''} ${
             isDark
               ? 'bg-[#0b1120] border-slate-800'
               : 'bg-white border-slate-200'
           }`}
         >
-          {renderSidebarContent(sidebarHovered, false)}
+          {renderSidebarContent(desktopExpanded, false)}
         </aside>
 
         {/* Mobile Sidebar Overlay */}
