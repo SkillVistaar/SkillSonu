@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react'
+import LoadingRing from './LoadingRing'
 import { USER_TYPES } from '../data/userTypes'
 import { getAllRegisteredUsers, syncUsersFromBackend } from '../utils/authStore'
 import { getVaultDocuments } from '../utils/vaultStore'
@@ -21,6 +22,7 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
   const [backendStatus, setBackendStatus] = useState('checking')
 
   const refreshAll = useCallback(async () => {
+    setBackendStatus('checking')
     setUsers(getAllRegisteredUsers())
     setVaultDocs(getVaultDocuments())
     setActivities(getActivityForUser(adminUser))
@@ -85,9 +87,14 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
           <button
             type="button"
             onClick={refreshAll}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+            disabled={backendStatus === 'checking'}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors disabled:opacity-60"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            {backendStatus === 'checking' ? (
+              <LoadingRing size="sm" className="border-slate-200" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
             Refresh
           </button>
         </div>

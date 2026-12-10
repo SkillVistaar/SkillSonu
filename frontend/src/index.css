@@ -84,6 +84,19 @@ textarea,
   animation: sv-backdrop-in var(--sv-duration-fast) var(--sv-ease) both;
 }
 
+@keyframes sv-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sv-loading-ring {
+  border-radius: 9999px;
+  border-style: solid;
+  border-top-color: transparent !important;
+  animation: sv-ring-spin 0.75s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

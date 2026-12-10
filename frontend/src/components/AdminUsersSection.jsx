@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import LoadingRing from './LoadingRing'
 import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
@@ -56,6 +57,7 @@ export default function AdminUsersSection() {
   const [syncInfo, setSyncInfo] = useState({ backendStatus: 'checking', apiBase: '' })
 
   const refreshUsers = useCallback(async () => {
+    setSyncInfo((prev) => ({ ...prev, backendStatus: 'checking' }))
     const localFresh = getAllRegisteredUsers()
     setUsers(localFresh)
     const { users: synced, backendStatus, apiBase } = await syncUsersFromBackend()
@@ -246,9 +248,14 @@ export default function AdminUsersSection() {
           <button
             type="button"
             onClick={refreshUsers}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200"
+            disabled={syncInfo.backendStatus === 'checking'}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200 disabled:opacity-60"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            {syncInfo.backendStatus === 'checking' ? (
+              <LoadingRing size="sm" className="border-slate-200" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
             <span>Refresh</span>
           </button>
         </div>
