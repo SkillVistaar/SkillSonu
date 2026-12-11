@@ -23,6 +23,9 @@ import {
   updateVaultVerification,
   uploadVaultDocument,
 } from '../utils/vaultStore'
+import { getAllRegisteredUsers } from '../utils/authStore'
+import { canVerifyAccount, getAccountVerificationStatus } from '../utils/verificationRules'
+import AccountVerificationSection from './AccountVerificationSection'
 
 function getStatusBadge(status, isDark) {
   switch (status) {
@@ -52,8 +55,15 @@ function getStatusBadge(status, isDark) {
 export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const isDark = theme === 'dark'
   const isAdmin = user?.role === 'admin'
+  const canVerifyAccounts =
+    isAdmin || (user?.role === 'government' && user?.profile?.adminTier !== 'Local Government')
   const [activeTab, setActiveTab] = useState(isAdmin ? 'verify' : 'my_vault')
   const [vaultData, setVaultData] = useState(() => getVaultDocumentsForViewer(user))
+  const [pendingAccountCount, setPendingAccountCount] = useState(() =>
+    getAllRegisteredUsers().filter(
+      (u) => canVerifyAccount(user, u) && getAccountVerificationStatus(u) === 'Pending Verification'
+    ).length
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [notice, setNotice] = useState('')
@@ -74,6 +84,11 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const reloadVault = useCallback(() => {
     const fresh = getVaultDocumentsForViewer(user)
     setVaultData(fresh)
+    setPendingAccountCount(
+      getAllRegisteredUsers().filter(
+        (u) => canVerifyAccount(user, u) && getAccountVerificationStatus(u) === 'Pending Verification'
+      ).length
+    )
     setPreviewDoc((prev) => {
       if (!prev) return null
       const all = [...fresh.myDocuments, ...fresh.verifyQueue]
@@ -84,9 +99,11 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   useEffect(() => {
     reloadVault()
     window.addEventListener('sv_vault_changed', reloadVault)
+    window.addEventListener('sv_users_changed', reloadVault)
     window.addEventListener('storage', reloadVault)
     return () => {
       window.removeEventListener('sv_vault_changed', reloadVault)
+      window.removeEventListener('sv_users_changed', reloadVault)
       window.removeEventListener('storage', reloadVault)
     }
   }, [reloadVault])
@@ -407,21 +424,23 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
 
       {/* Mode Tabs & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {!isAdmin && (
-          <div className={`inline-flex p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
-            <button
-              type="button"
-              onClick={() => setActiveTab('my_vault')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                activeTab === 'my_vault'
-                  ? 'bg-blue-600 text-white'
-                  : isDark
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              My Uploads ({vaultData.myDocuments.length})
-            </button>
+        {( !isAdmin || canVerifyAccounts ) && (
+          <div className={`inline-flex flex-wrap p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
+            {!isAdmin && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('my_vault')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'my_vault'
+                    ? 'bg-blue-600 text-white'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                My Uploads ({vaultData.myDocuments.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('verify')}
@@ -433,39 +452,59 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Verify Others ({vaultData.verifyQueue.length})
+              Verify Documents ({vaultData.verifyQueue.length})
             </button>
+            {canVerifyAccounts && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('accounts')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'accounts'
+                    ? 'bg-blue-600 text-white'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Account Verifications ({pendingAccountCount})
+              </button>
+            )}
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 sm:max-w-lg">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title, category, ref no, or user..."
-              className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-            />
-          </div>
+        {activeTab !== 'accounts' && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 sm:max-w-lg">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, category, ref no, or user..."
+                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+              />
+            </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={`px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-          >
-            <option value="all">All Statuses</option>
-            {VAULT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className={`px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+            >
+              <option value="all">All Statuses</option>
+              {VAULT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
-      {/* Document List */}
+      {/* Account Verifications Tab OR Document List */}
+      {activeTab === 'accounts' && canVerifyAccounts ? (
+        <AccountVerificationSection verifierUser={user} theme={theme} embedded />
+      ) : (
       <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
         {filteredList.length === 0 ? (
           <div className="py-12 px-4 text-center">
@@ -555,6 +594,7 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
           </div>
         )}
       </div>
+      )}
 
       {/* Inspect & Verify Modal */}
       {previewDoc && (

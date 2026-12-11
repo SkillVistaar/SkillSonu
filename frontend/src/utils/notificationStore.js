@@ -1,4 +1,5 @@
 import { getAllRegisteredUsers } from './authStore'
+import { canVerifyAccount, getAccountVerificationStatus } from './verificationRules'
 
 const NOTIF_STORAGE_KEY = 'sv_notifications_v1'
 const READ_STORAGE_KEY = 'sv_notifications_read_v1'
@@ -67,6 +68,34 @@ export function pushNotification(targetUserId, notification) {
 function buildDerivedNotifications(user) {
   if (!user) return []
   const derived = []
+
+  if (user.role === 'admin' || user.role === 'government') {
+    const allUsers = getAllRegisteredUsers()
+    for (const u of allUsers) {
+      if (
+        canVerifyAccount(user, u) &&
+        getAccountVerificationStatus(u) === 'Pending Verification'
+      ) {
+        const displayName =
+          u?.profile?.companyName ||
+          u?.profile?.instituteName ||
+          u?.profile?.nodalOfficerName ||
+          u?.profile?.fullName ||
+          u?.username ||
+          u?.email
+        derived.push({
+          id: `verify-acct-${u.id}`,
+          title: `Account Verification Needed: ${u.roleName}`,
+          message: `${displayName}${u.profile?.adminTier ? ` (${u.profile.adminTier})` : ''} is awaiting your verification.`,
+          category: 'Account Verification',
+          severity: 'warning',
+          targetNav: 'verifications',
+          actionLabel: 'Verify Account',
+          createdAt: u.createdAt || new Date().toISOString(),
+        })
+      }
+    }
+  }
 
   if (user.role === 'admin') {
     derived.push({

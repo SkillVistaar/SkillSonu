@@ -49,7 +49,11 @@ function getStatusBadge(status, isDark) {
     : 'bg-amber-50 text-amber-700 border-amber-200'
 }
 
-export default function AccountVerificationSection({ verifierUser, theme = 'light' }) {
+export default function AccountVerificationSection({
+  verifierUser,
+  theme = 'light',
+  embedded = false,
+}) {
   const isDark = theme === 'dark'
   const [allUsers, setAllUsers] = useState(() => getAllRegisteredUsers())
   const [loading, setLoading] = useState(false)
@@ -144,43 +148,45 @@ export default function AccountVerificationSection({ verifierUser, theme = 'ligh
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${cardClass}`}>
-        <div className="flex items-start gap-3.5">
-          <div
-            className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-              isDark ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30' : 'bg-blue-50 text-blue-600 border border-blue-200'
+      {!embedded && (
+        <div className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${cardClass}`}>
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                isDark ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30' : 'bg-blue-50 text-blue-600 border border-blue-200'
+              }`}
+            >
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">Account Verification Queue</h2>
+              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {verifierUser?.role === 'admin'
+                  ? 'Verify Central, State, District, Local Government, Employer, and Institute accounts.'
+                  : `Verify eligible accounts under your ${verifierUser?.profile?.adminTier || 'Government'} jurisdiction.`}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 disabled:opacity-60 ${
+              isDark
+                ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
             }`}
           >
-            <UserCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">Account Verification Queue</h2>
-            <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {verifierUser?.role === 'admin'
-                ? 'Verify Central, State, District, Local Government, Employer, and Institute accounts.'
-                : `Verify eligible accounts under your ${verifierUser?.profile?.adminTier || 'Government'} jurisdiction.`}
-            </p>
-          </div>
+            {loading ? (
+              <LoadingRing size="sm" className={isDark ? 'border-slate-200' : 'border-slate-700'} />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            Refresh Queue
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={loading}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 disabled:opacity-60 ${
-            isDark
-              ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
-              : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-          }`}
-        >
-          {loading ? (
-            <LoadingRing size="sm" className={isDark ? 'border-slate-200' : 'border-slate-700'} />
-          ) : (
-            <RefreshCw className="w-3.5 h-3.5" />
-          )}
-          Refresh Queue
-        </button>
-      </div>
+      )}
 
       {/* KPI Filter Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

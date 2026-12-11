@@ -14,6 +14,7 @@ import { USER_TYPES } from '../data/userTypes'
 import { getAllRegisteredUsers, syncUsersFromBackend } from '../utils/authStore'
 import { getVaultDocuments } from '../utils/vaultStore'
 import { getActivityForUser } from '../utils/activityStore'
+import { VERIFICATION_REQUIRED_ROLES, getAccountVerificationStatus } from '../utils/verificationRules'
 
 export default function AdminHomeSection({ adminUser, onNavigate }) {
   const [users, setUsers] = useState(() => getAllRegisteredUsers())
@@ -48,8 +49,14 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
       (d) => d.verificationStatus === 'Pending Verification' || d.verificationStatus === 'Under Review'
     ).length
     const verifiedVault = vaultDocs.filter((d) => d.verificationStatus === 'Verified').length
+    const pendingAccounts = users.filter(
+      (u) =>
+        VERIFICATION_REQUIRED_ROLES.has(u.role) &&
+        getAccountVerificationStatus(u) === 'Pending Verification'
+    ).length
     return {
       totalUsers: users.length,
+      pendingAccounts,
       pendingVault,
       verifiedVault,
       totalVault: vaultDocs.length,
@@ -119,16 +126,16 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
 
         <button
           type="button"
-          onClick={() => onNavigate('vault')}
+          onClick={() => onNavigate('verifications')}
           className="text-left rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-amber-500/50 p-4 transition-colors"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-slate-400">Pending Vault Reviews</span>
+            <span className="text-[11px] font-semibold text-slate-400">Pending Account Verifications</span>
             <Clock className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-white">{stats.pendingVault}</div>
+          <div className="mt-2 text-2xl font-bold text-white">{stats.pendingAccounts}</div>
           <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400">
-            Review Documents <ArrowRight className="w-3 h-3" />
+            Verify Accounts <ArrowRight className="w-3 h-3" />
           </div>
         </button>
 
