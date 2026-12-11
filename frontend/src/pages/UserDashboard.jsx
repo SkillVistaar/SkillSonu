@@ -4,6 +4,7 @@ import {
   Award,
   BookOpen,
   Briefcase,
+  CheckCircle2,
   CheckSquare,
   FileCheck2,
   FileText,
@@ -21,6 +22,7 @@ import UnifiedVaultSection from '../components/UnifiedVaultSection'
 import ActivityHistorySection from '../components/ActivityHistorySection'
 import PendingVerificationPage from '../components/PendingVerificationPage'
 import AccountVerificationSection from '../components/AccountVerificationSection'
+import ApprovedSection from '../components/ApprovedSection'
 import { isAccountVerified } from '../utils/verificationRules'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
@@ -58,6 +60,7 @@ const NAV_BY_ROLE = {
     { id: 'compliance', label: 'Statutory Documents', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Company Profile (Edit)', icon: UserCheck },
   ],
@@ -67,6 +70,7 @@ const NAV_BY_ROLE = {
     { id: 'accreditation', label: 'Affiliation & Orders', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Campus Profile (Edit)', icon: UserCheck },
   ],
@@ -77,6 +81,7 @@ const NAV_BY_ROLE = {
     { id: 'approvals', label: 'Institution Requests', icon: Users },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
+    { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
     { id: 'profile', label: 'Officer Profile (Edit)', icon: UserCheck },
   ],
@@ -125,6 +130,8 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
         <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
       ) : activeNav === 'vault' ? (
         <UnifiedVaultSection user={user} theme="light" />
+      ) : activeNav === 'approved' ? (
+        <ApprovedSection user={user} theme="light" />
       ) : activeNav === 'verifications' ? (
         <AccountVerificationSection verifierUser={user} theme="light" />
       ) : activeNav === 'activity' ? (
