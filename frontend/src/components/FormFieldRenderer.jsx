@@ -358,7 +358,7 @@ export default function FormFieldRenderer({
         type: file.type,
         uploadedAt: new Date().toISOString(),
       }
-      if (file.size <= 1.5 * 1024 * 1024) {
+      if (file.size <= 5 * 1024 * 1024) {
         const reader = new FileReader()
         reader.onload = () => {
           onChange(field.name, {

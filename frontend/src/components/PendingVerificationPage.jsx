@@ -6,9 +6,13 @@ import {
   LogOut,
   RefreshCw,
   ShieldAlert,
+  Upload,
   XCircle,
 } from 'lucide-react'
-import { refreshActiveSessionFromBackend } from '../utils/authStore'
+import {
+  refreshActiveSessionFromBackend,
+  updateUserAccountProfile,
+} from '../utils/authStore'
 import {
   getAccountVerificationStatus,
   getAuthorizedVerifiersLabel,
@@ -23,6 +27,7 @@ export default function PendingVerificationPage({
 }) {
   const [checking, setChecking] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [uploadingDoc, setUploadingDoc] = useState(false)
 
   const verificationStatus = getAccountVerificationStatus(user)
   const isRejected = verificationStatus === 'Rejected'
@@ -48,6 +53,32 @@ export default function PendingVerificationPage({
     } finally {
       setChecking(false)
     }
+  }
+
+  const handleAttachSupportingDoc = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      setStatusMessage('Please choose a file of 5 MB or smaller for preview.')
+      return
+    }
+    setUploadingDoc(true)
+    const reader = new FileReader()
+    reader.onload = () => {
+      const updated = updateUserAccountProfile(user.id, {
+        supportingVerificationFile: {
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          uploadedAt: new Date().toISOString(),
+          dataUrl: typeof reader.result === 'string' ? reader.result : '',
+        },
+      })
+      if (updated) onSessionUpdate(updated)
+      setUploadingDoc(false)
+      setStatusMessage(`Uploaded "${file.name}" for verifier preview.`)
+    }
+    reader.readAsDataURL(file)
   }
 
   const displayName =
@@ -185,19 +216,32 @@ export default function PendingVerificationPage({
           )}
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={handleCheckStatus}
-              disabled={checking}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0b132b] hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-60"
-            >
-              {checking ? (
-                <LoadingRing size="sm" className="border-white" />
-              ) : (
-                <RefreshCw className="w-3.5 h-3.5" />
-              )}
-              Check Verification Status
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleCheckStatus}
+                disabled={checking}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0b132b] hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-60"
+              >
+                {checking ? (
+                  <LoadingRing size="sm" className="border-white" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5" />
+                )}
+                Check Verification Status
+              </button>
+
+              <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingDoc ? 'Uploading...' : 'Attach / Re-upload Document'}
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleAttachSupportingDoc}
+                  className="hidden"
+                />
+              </label>
+            </div>
 
             <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />

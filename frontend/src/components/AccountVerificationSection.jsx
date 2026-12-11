@@ -80,6 +80,23 @@ function isFileField(key, val) {
   if (typeof val === 'string' && /\.(pdf|jpe?g|png|webp)$/i.test(val.trim())) return true
   return /file$/i.test(key)
 }
+function dataUrlToBlobUrl(dataUrl) {
+  try {
+    if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl
+    const [header, base64] = dataUrl.split(',')
+    const mimeMatch = header.match(/data:([^;]+)/)
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream'
+    const binary = atob(base64)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return URL.createObjectURL(new Blob([bytes], { type: mime }))
+  } catch {
+    return dataUrl
+  }
+}
+
 function getDisplayName(user) {
   const p = user?.profile || {}
   return (
@@ -458,56 +475,81 @@ export default function AccountVerificationSection({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {submittedDocs.map((doc) => (
-                        <div key={doc.id} className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isDark ? 'bg-blue-500/15 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
-                                <FileText className="w-4 h-4" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-semibold truncate">{doc.label}</div>
-                                <div className={`text-[11px] font-mono truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                                  {doc.name} {doc.size ? `· ${(doc.size / 1024).toFixed(1)} KB` : ''}
+                      {submittedDocs.map((doc) => {
+                        const isPdf =
+                          doc.type === 'application/pdf' ||
+                          doc.name?.toLowerCase().endsWith('.pdf')
+                        const isImage =
+                          doc.type?.startsWith('image/') ||
+                          /\.(jpe?g|png|webp)$/i.test(doc.name || '')
+                        const previewUrl = doc.dataUrl
+                          ? isPdf
+                            ? dataUrlToBlobUrl(doc.dataUrl)
+                            : doc.dataUrl
+                          : ''
+
+                        return (
+                          <div key={doc.id} className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isDark ? 'bg-blue-500/15 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                                  <FileText className="w-4 h-4" />
                                 </div>
-                                <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/80 text-slate-700'}`}>
-                                  {doc.source}
-                                </span>
+                                <div className="min-w-0">
+                                  <div className="font-semibold truncate">{doc.label}</div>
+                                  <div className={`text-[11px] font-mono truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                    {doc.name} {doc.size ? `· ${(doc.size / 1024).toFixed(1)} KB` : ''}
+                                  </div>
+                                  <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/80 text-slate-700'}`}>
+                                    {doc.source}
+                                  </span>
+                                </div>
                               </div>
+                              {previewUrl && (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <a
+                                    href={previewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold ${isDark ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200' : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'}`}
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    Open
+                                  </a>
+                                  <a
+                                    href={doc.dataUrl}
+                                    download={doc.name}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    Download
+                                  </a>
+                                </div>
+                              )}
                             </div>
-                            {doc.dataUrl && (
-                              <a
-                                href={doc.dataUrl}
-                                download={doc.name}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold shrink-0"
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                Download
-                              </a>
+
+                            {previewUrl && isImage && (
+                              <img
+                                src={previewUrl}
+                                alt={doc.name}
+                                className="max-h-72 rounded-lg mx-auto object-contain border border-slate-800/40"
+                              />
+                            )}
+                            {previewUrl && isPdf && (
+                              <iframe
+                                src={previewUrl}
+                                title={doc.name}
+                                className="w-full h-72 rounded-lg border border-slate-800/40 bg-white"
+                              />
+                            )}
+                            {!previewUrl && (
+                              <p className={`text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                                File bytes were not stored for this older signup ({doc.name}). New uploads or re-uploaded documents (≤ 5 MB) will preview inline here.
+                              </p>
                             )}
                           </div>
-
-                          {doc.dataUrl && doc.type?.startsWith('image/') && (
-                            <img
-                              src={doc.dataUrl}
-                              alt={doc.name}
-                              className="max-h-60 rounded-lg mx-auto object-contain border border-slate-800/40"
-                            />
-                          )}
-                          {doc.dataUrl && doc.type === 'application/pdf' && (
-                            <iframe
-                              src={doc.dataUrl}
-                              title={doc.name}
-                              className="w-full h-64 rounded-lg border border-slate-800/40 bg-white"
-                            />
-                          )}
-                          {!doc.dataUrl && (
-                            <p className={`text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-                              Document file reference recorded ({doc.name}). Inline preview is available for newly uploaded files ≤ 1.5 MB.
-                            </p>
-                          )}
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
                 </div>

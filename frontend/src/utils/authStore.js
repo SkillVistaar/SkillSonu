@@ -476,6 +476,14 @@ export function updateUserAccountProfile(userId, updatedProfile) {
       : acc
   )
   writeAccounts(updated)
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    fetch(`${apiBase}/api/users/${encodeURIComponent(userId)}/profile`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile: updatedProfile }),
+    }).catch(() => {})
+  }
   logUserActivity(userId, {
     actionType: 'PROFILE_UPDATED',
     title: 'Updated Profile Information',
