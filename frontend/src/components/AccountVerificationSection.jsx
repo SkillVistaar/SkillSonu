@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
   Clock,
+  Download,
   Eye,
+  FileText,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -15,12 +17,69 @@ import {
   syncUsersFromBackend,
   verifyTargetAccountAsync,
 } from '../utils/authStore'
+import { getVaultDocuments } from '../utils/vaultStore'
 import {
   canVerifyAccount,
   getAccountVerificationStatus,
 } from '../utils/verificationRules'
 import LoadingRing from './LoadingRing'
 
+function extractSubmittedDocuments(user) {
+  if (!user) return []
+  const docs = []
+  const p = user.profile || {}
+
+  for (const [key, val] of Object.entries(p)) {
+    if (!val) continue
+    const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
+    if (typeof val === 'object' && val.name) {
+      docs.push({
+        id: `prof-${key}`,
+        label,
+        name: val.name,
+        type: val.type || '',
+        size: val.size || 0,
+        dataUrl: val.dataUrl || '',
+        source: 'Signup Submission',
+      })
+    } else if (
+      typeof val === 'string' &&
+      /\.(pdf|jpe?g|png|webp)$/i.test(val.trim())
+    ) {
+      docs.push({
+        id: `prof-${key}`,
+        label,
+        name: val.trim(),
+        type: val.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/*',
+        size: 0,
+        dataUrl: '',
+        source: 'Signup Submission',
+      })
+    }
+  }
+
+  const vaultDocs = getVaultDocuments().filter((d) => d.ownerId === user.id)
+  for (const vd of vaultDocs) {
+    docs.push({
+      id: vd.id,
+      label: vd.title || vd.category,
+      name: vd.fileName || vd.title,
+      type: vd.fileType || '',
+      size: vd.fileSize || 0,
+      dataUrl: vd.fileDataUrl || '',
+      source: `Unified Vault (${vd.verificationStatus})`,
+    })
+  }
+
+  return docs
+}
+
+function isFileField(key, val) {
+  if (!val) return false
+  if (typeof val === 'object' && val.name) return true
+  if (typeof val === 'string' && /\.(pdf|jpe?g|png|webp)$/i.test(val.trim())) return true
+  return /file$/i.test(key)
+}
 function getDisplayName(user) {
   const p = user?.profile || {}
   return (
@@ -319,85 +378,184 @@ export default function AccountVerificationSection({
       </div>
 
       {/* Inspect & Verify Modal */}
-      {inspectingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sv-backdrop-enter">
-          <div className={`sv-modal-enter w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col ${cardClass}`}>
-            <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-              <div>
-                <h3 className="text-sm font-bold">{getDisplayName(inspectingUser)}</h3>
-                <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {inspectingUser.roleName}
-                  {inspectingUser.profile?.adminTier ? ` · ${inspectingUser.profile.adminTier}` : ''} · {inspectingUser.username}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInspectingUser(null)}
-                className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className={`rounded-xl border divide-y ${isDark ? 'border-slate-800 divide-slate-800 bg-[#0b1120]' : 'border-slate-200 divide-slate-200 bg-slate-50'}`}>
-                <div className="px-3.5 py-2.5 flex justify-between gap-3">
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Email & Mobile</span>
-                  <span className="font-mono">{inspectingUser.email} · {inspectingUser.mobile}</span>
+      {inspectingUser && (() => {
+        const submittedDocs = extractSubmittedDocuments(inspectingUser)
+        const profileEntries = Object.entries(inspectingUser.profile || {}).filter(
+          ([key, val]) =>
+            !['accountVerificationStatus', 'verifiedBy', 'verifiedAt', 'verificationRemarks'].includes(key) &&
+            !isFileField(key, val)
+        )
+        const st = getAccountVerificationStatus(inspectingUser)
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-xs sv-backdrop-enter">
+            <div className={`sv-modal-enter w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden max-h-[88vh] flex flex-col ${cardClass}`}>
+              {/* Modal Header */}
+              <div className={`px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/80'}`}>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h3 className="text-base font-bold truncate">{getDisplayName(inspectingUser)}</h3>
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadge(st, isDark)}`}>
+                      {st}
+                    </span>
+                  </div>
+                  <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    {inspectingUser.roleName}
+                    {inspectingUser.profile?.adminTier ? ` · ${inspectingUser.profile.adminTier}` : ''} ·{' '}
+                    <span className="font-mono">{inspectingUser.username}</span>
+                  </p>
                 </div>
-                {Object.entries(inspectingUser.profile || {}).map(([key, val]) => {
-                  if (['accountVerificationStatus', 'verifiedBy', 'verifiedAt', 'verificationRemarks'].includes(key)) {
-                    return null
-                  }
-                  const formatted =
-                    typeof val === 'object' && val !== null
-                      ? val.officialName || val.name || JSON.stringify(val)
-                      : String(val || '—')
-                  return (
-                    <div key={key} className="px-3.5 py-2.5 flex justify-between gap-3">
-                      <span className={`capitalize ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {key.replace(/([A-Z])/g, ' $1')}
-                      </span>
-                      <span className="font-medium text-right break-all">{formatted}</span>
-                    </div>
-                  )
-                })}
+                <button
+                  type="button"
+                  onClick={() => setInspectingUser(null)}
+                  className={`p-2 rounded-xl border shrink-0 ${isDark ? 'border-slate-800 hover:bg-slate-800 text-slate-400' : 'border-slate-200 hover:bg-slate-100 text-slate-500'}`}
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                <div className="font-bold">Verification Decision & Official Remarks</div>
+              {/* Scrollable Body */}
+              <div className="p-6 overflow-y-auto space-y-6 text-xs flex-1">
+                {/* Account & Contact Grid */}
+                <div>
+                  <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Account & Official Details
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                      <div className={`text-[10px] uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Verified Email</div>
+                      <div className="font-mono font-medium mt-1 break-all">{inspectingUser.email || '—'}</div>
+                    </div>
+                    <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                      <div className={`text-[10px] uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Verified Mobile</div>
+                      <div className="font-mono font-medium mt-1">{inspectingUser.mobile || '—'}</div>
+                    </div>
+                    {profileEntries.map(([key, val]) => {
+                      const formatted =
+                        typeof val === 'object' && val !== null
+                          ? val.officialName || val.name || JSON.stringify(val)
+                          : String(val || '—')
+                      return (
+                        <div key={key} className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                          <div className={`text-[10px] uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                            {key.replace(/([A-Z])/g, ' $1')}
+                          </div>
+                          <div className="font-medium mt-1 break-words">{formatted}</div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Submitted Documents & Preview */}
+                <div>
+                  <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Submitted Official Documents ({submittedDocs.length})
+                  </h4>
+                  {submittedDocs.length === 0 ? (
+                    <div className={`p-4 rounded-xl border text-center ${isDark ? 'border-slate-800 bg-[#0b1120] text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
+                      No documents attached to this account yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {submittedDocs.map((doc) => (
+                        <div key={doc.id} className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isDark ? 'bg-blue-500/15 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                                <FileText className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="font-semibold truncate">{doc.label}</div>
+                                <div className={`text-[11px] font-mono truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                  {doc.name} {doc.size ? `· ${(doc.size / 1024).toFixed(1)} KB` : ''}
+                                </div>
+                                <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200/80 text-slate-700'}`}>
+                                  {doc.source}
+                                </span>
+                              </div>
+                            </div>
+                            {doc.dataUrl && (
+                              <a
+                                href={doc.dataUrl}
+                                download={doc.name}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold shrink-0"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Download
+                              </a>
+                            )}
+                          </div>
+
+                          {doc.dataUrl && doc.type?.startsWith('image/') && (
+                            <img
+                              src={doc.dataUrl}
+                              alt={doc.name}
+                              className="max-h-60 rounded-lg mx-auto object-contain border border-slate-800/40"
+                            />
+                          )}
+                          {doc.dataUrl && doc.type === 'application/pdf' && (
+                            <iframe
+                              src={doc.dataUrl}
+                              title={doc.name}
+                              className="w-full h-64 rounded-lg border border-slate-800/40 bg-white"
+                            />
+                          )}
+                          {!doc.dataUrl && (
+                            <p className={`text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                              Document file reference recorded ({doc.name}). Inline preview is available for newly uploaded files ≤ 1.5 MB.
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Sticky Decision Footer */}
+              <div className={`px-6 py-4 border-t shrink-0 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/90'}`}>
                 <input
                   type="text"
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter approval notes or rejection reason..."
-                  className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+                  placeholder="Enter official approval notes or rejection reason..."
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none ${inputClass}`}
                 />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
-                    disabled={submitting}
-                    onClick={() => handleDecision(inspectingUser.id, 'Verified')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-60"
+                    onClick={() => setInspectingUser(null)}
+                    className={`px-4 py-2 rounded-xl border text-xs font-semibold ${isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:bg-slate-100'}`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Verify & Unlock Dashboard
+                    Cancel
                   </button>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => handleDecision(inspectingUser.id, 'Rejected')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-60"
-                  >
-                    <XCircle className="w-3.5 h-3.5" />
-                    Reject Account
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleDecision(inspectingUser.id, 'Rejected')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-60"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      Reject Account
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleDecision(inspectingUser.id, 'Verified')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold disabled:opacity-60"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Verify & Unlock Dashboard
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </div>
   )
 }

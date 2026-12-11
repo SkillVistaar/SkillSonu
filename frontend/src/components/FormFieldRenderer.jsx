@@ -352,12 +352,24 @@ export default function FormFieldRenderer({
         if (onError) onError(`${field.label} exceeds ${field.maxSizeMB || 10}MB limit.`)
         return
       }
-      onChange(field.name, {
+      const baseMeta = {
         name: file.name,
         size: file.size,
         type: file.type,
         uploadedAt: new Date().toISOString(),
-      })
+      }
+      if (file.size <= 1.5 * 1024 * 1024) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          onChange(field.name, {
+            ...baseMeta,
+            dataUrl: typeof reader.result === 'string' ? reader.result : '',
+          })
+        }
+        reader.readAsDataURL(file)
+      } else {
+        onChange(field.name, baseMeta)
+      }
     }
 
     return (
