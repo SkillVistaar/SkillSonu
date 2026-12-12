@@ -74,26 +74,70 @@ class UserStatusPayload(BaseModel):
     status: str
 
 
+@router.get("/api/users/check-availability")
+def check_user_availability(
+    email: Optional[str] = None,
+    mobile: Optional[str] = None,
+    username: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    email_available = True
+    mobile_available = True
+    username_available = True
+
+    if email:
+        clean_email = email.strip().lower()
+        if db.query(models.PlatformUser).filter(models.PlatformUser.email == clean_email).first():
+            email_available = False
+
+    if mobile:
+        clean_mobile = "".join(ch for ch in mobile if ch.isdigit())[-10:]
+        if clean_mobile and db.query(models.PlatformUser).filter(models.PlatformUser.mobile == clean_mobile).first():
+            mobile_available = False
+
+    if username:
+        raw_u = username.strip().lower()
+        with_at = raw_u if raw_u.startswith("@") else f"@{raw_u}"
+        without_at = raw_u[1:] if raw_u.startswith("@") else raw_u
+        if (
+            db.query(models.PlatformUser)
+            .filter(
+                (models.PlatformUser.username == raw_u)
+                | (models.PlatformUser.username == with_at)
+                | (models.PlatformUser.username == without_at)
+            )
+            .first()
+        ):
+            username_available = False
+
+    return {
+        "emailAvailable": email_available,
+        "mobileAvailable": mobile_available,
+        "usernameAvailable": username_available,
+    }
+
+
 @router.post("/api/users/signup", status_code=201)
 def signup_user(payload: UserSignupPayload, db: Session = Depends(get_db)):
     clean_email = payload.email.strip().lower()
     clean_username = payload.username.strip().lower()
     clean_mobile = "".join(ch for ch in payload.mobile if ch.isdigit())[-10:]
 
-    existing = (
-        db.query(models.PlatformUser)
-        .filter(
-            (models.PlatformUser.email == clean_email)
-            | (models.PlatformUser.username == clean_username)
+    if db.query(models.PlatformUser).filter(models.PlatformUser.email == clean_email).first():
+        raise HTTPException(
+            status_code=409,
+            detail="This email address is already registered. Please sign in or use a different email.",
         )
-        .first()
-    )
-    if existing:
-        existing.profile_json = json.dumps(payload.profile)
-        existing.updated_at = datetime.utcnow()
-        db.commit()
-        db.refresh(existing)
-        return serialize_user(existing)
+    if clean_mobile and db.query(models.PlatformUser).filter(models.PlatformUser.mobile == clean_mobile).first():
+        raise HTTPException(
+            status_code=409,
+            detail="This mobile number is already registered. Please sign in or use a different number.",
+        )
+    if db.query(models.PlatformUser).filter(models.PlatformUser.username == clean_username).first():
+        raise HTTPException(
+            status_code=409,
+            detail="This username is already taken. Please choose a different username.",
+        )
 
     user = models.PlatformUser(
         user_uid=payload.id or f"USR-{int(time.time() * 1000)}",

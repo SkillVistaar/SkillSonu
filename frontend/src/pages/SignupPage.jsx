@@ -11,10 +11,15 @@ import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import OtpVerificationBox from '../components/OtpVerificationBox'
 import FormFieldRenderer, { validateSectionFields } from '../components/FormFieldRenderer'
 import {
+  formatUnifiedUsername,
   registerUnifiedUsername,
   suggestAvailableHandles,
 } from '../utils/usernameSystem'
-import { authenticateUser, saveUserAccountAsync } from '../utils/authStore'
+import {
+  authenticateUser,
+  checkIdentifierAvailabilityAsync,
+  saveUserAccountAsync,
+} from '../utils/authStore'
 
 const RING_RADIUS_PCT = 38
 
@@ -80,22 +85,32 @@ export default function SignupPage({
     resetAllVerification()
   }
 
-  const handleSendEmailOtp = (e) => {
+  const handleSendEmailOtp = async (e) => {
     e.preventDefault()
     setEmailError('')
     if (!isValidEmail) {
       setEmailError('Please enter a valid email address.')
       return
     }
+    const { emailAvailable } = await checkIdentifierAvailabilityAsync({ email: email.trim() })
+    if (!emailAvailable) {
+      setEmailError('This email address is already registered. Please sign in or use a different email.')
+      return
+    }
     setEmailDemoOtp(generateDemoOtp())
     setEmailOtpSent(true)
   }
 
-  const handleSendMobileOtp = (e) => {
+  const handleSendMobileOtp = async (e) => {
     e.preventDefault()
     setMobileError('')
     if (!isValidMobile) {
       setMobileError('Please enter a valid 10-digit mobile number.')
+      return
+    }
+    const { mobileAvailable } = await checkIdentifierAvailabilityAsync({ mobile: mobile.trim() })
+    if (!mobileAvailable) {
+      setMobileError('This mobile number is already registered. Please sign in or use a different number.')
       return
     }
     setMobileDemoOtp(generateDemoOtp())
@@ -122,6 +137,18 @@ export default function SignupPage({
       return
     }
 
+    const hasUsernameField = currentSection.fields.some((f) => f.name === 'username')
+    if (hasUsernameField && formValues.username) {
+      const candidateUsername = formatUnifiedUsername(selectedRole, formValues.username)
+      const { usernameAvailable } = await checkIdentifierAvailabilityAsync({
+        username: candidateUsername,
+      })
+      if (!usernameAvailable) {
+        setFormError('This username is already taken. Please choose a different username.')
+        return
+      }
+    }
+
     if (!isLastSection) {
       setSectionIdx((i) => i + 1)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -129,14 +156,13 @@ export default function SignupPage({
     }
 
     setSubmitting(true)
-    // Finalize registration across all sections
-    const registered = registerUnifiedUsername(selectedRole, formValues.username || '')
+    const candidateUsername = formatUnifiedUsername(selectedRole, formValues.username || '')
     const { password: _pwd, confirmPassword: _cpwd, ...profileData } = formValues
 
-    await saveUserAccountAsync({
+    const saveResult = await saveUserAccountAsync({
       role: selectedRole,
       roleName: activeRole.name,
-      username: registered,
+      username: candidateUsername,
       email: email.trim(),
       mobile: mobile.trim(),
       password: formValues.password || '',
@@ -147,6 +173,13 @@ export default function SignupPage({
       },
     })
 
+    if (saveResult && saveResult.ok === false) {
+      setSubmitting(false)
+      setFormError(saveResult.error || 'Email, mobile number, or username is already registered.')
+      return
+    }
+
+    const registered = registerUnifiedUsername(selectedRole, formValues.username || '')
     // Auto-authenticate into the new user's workspace session
     authenticateUser(registered, formValues.password || '', true)
 

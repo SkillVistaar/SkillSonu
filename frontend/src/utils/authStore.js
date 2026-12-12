@@ -140,7 +140,82 @@ export function saveUserAccount({
   return record
 }
 
+export async function checkIdentifierAvailabilityAsync({
+  email = '',
+  mobile = '',
+  username = '',
+} = {}) {
+  const cleanEmail = normalizeIdentifier(email)
+  const cleanPhone = normalizePhone(mobile)
+  const cleanUsername = normalizeIdentifier(username)
+  const unameWithAt = cleanUsername
+    ? cleanUsername.startsWith('@')
+      ? cleanUsername
+      : `@${cleanUsername}`
+    : ''
+  const unameWithoutAt = cleanUsername.startsWith('@')
+    ? cleanUsername.slice(1)
+    : cleanUsername
+
+  const localAccounts = [ADMIN_ACCOUNT, ...readAccounts()]
+
+  let emailAvailable = !cleanEmail
+    ? true
+    : !localAccounts.some((a) => normalizeIdentifier(a.email) === cleanEmail)
+  let mobileAvailable = !(cleanPhone.length === 10)
+    ? true
+    : !localAccounts.some((a) => normalizePhone(a.mobile) === cleanPhone)
+  let usernameAvailable = !cleanUsername
+    ? true
+    : !localAccounts.some((a) => {
+        const u = normalizeIdentifier(a.username)
+        const uSuffix = u.includes('.') ? u.split('.').slice(1).join('.') : u
+        return (
+          u === cleanUsername ||
+          u === unameWithAt ||
+          u === unameWithoutAt ||
+          (unameWithoutAt && uSuffix === unameWithoutAt)
+        )
+      })
+
+  const apiBase = getApiBaseUrl()
+  if (apiBase && (cleanEmail || cleanPhone || cleanUsername)) {
+    try {
+      const params = new URLSearchParams()
+      if (cleanEmail) params.set('email', cleanEmail)
+      if (cleanPhone) params.set('mobile', cleanPhone)
+      if (cleanUsername) params.set('username', cleanUsername)
+      const res = await fetch(`${apiBase}/api/users/check-availability?${params.toString()}`)
+      if (res.ok) {
+        const data = await res.json()
+        if (data.emailAvailable === false) emailAvailable = false
+        if (data.mobileAvailable === false) mobileAvailable = false
+        if (data.usernameAvailable === false) usernameAvailable = false
+      }
+    } catch {
+      // Fall back to local check if backend is unreachable
+    }
+  }
+
+  return { emailAvailable, mobileAvailable, usernameAvailable }
+}
+
 export async function saveUserAccountAsync(accountInput) {
+  const availability = await checkIdentifierAvailabilityAsync({
+    email: accountInput.email,
+    mobile: accountInput.mobile,
+    username: accountInput.username,
+  })
+  if (!availability.emailAvailable) {
+    return { ok: false, error: 'This email address is already registered. Please sign in or use a different email.' }
+  }
+  if (!availability.mobileAvailable) {
+    return { ok: false, error: 'This mobile number is already registered. Please sign in or use a different number.' }
+  }
+  if (!availability.usernameAvailable) {
+    return { ok: false, error: 'This username is already taken. Please choose a different username.' }
+  }
+
   const record = saveUserAccount(accountInput)
   const apiBase = getApiBaseUrl()
   if (apiBase) {
@@ -150,6 +225,15 @@ export async function saveUserAccountAsync(accountInput) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record),
       })
+      if (res.status === 409) {
+        const errData = await res.json().catch(() => ({}))
+        const cleaned = readAccounts().filter((a) => a.id !== record.id)
+        writeAccounts(cleaned)
+        return {
+          ok: false,
+          error: errData.detail || 'Email, mobile number, or username is already registered.',
+        }
+      }
       if (res.ok) {
         const saved = await res.json()
         const merged = [
@@ -164,7 +248,7 @@ export async function saveUserAccountAsync(accountInput) {
       // Local record is already saved; syncUsersFromBackend will retry later
     }
   }
-  return record
+  return { ok: true, record }
 }
 
 export function authenticateUser(identifier, password, remember = true) {
