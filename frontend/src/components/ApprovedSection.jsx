@@ -152,41 +152,16 @@ export default function ApprovedSection({ user, theme = 'light' }) {
         </button>
       </div>
 
-      {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className={`inline-flex p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
-          {[
-            { id: 'all', label: `All (${stats.total})` },
-            { id: 'account', label: `Accounts (${stats.accounts})` },
-            { id: 'document', label: `Certificates & Docs (${stats.docs})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setKindFilter(tab.id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                kindFilter === tab.id
-                  ? 'bg-emerald-600 text-white'
-                  : isDark
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search approved records..."
-            className={`w-full pl-10 pr-4 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-          />
-        </div>
+      {/* Search */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search approved records..."
+          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+        />
       </div>
 
       {/* Approved List */}
