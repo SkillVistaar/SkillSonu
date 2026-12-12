@@ -129,12 +129,19 @@ export default function AccountVerificationSection({
   verifierUser,
   theme = 'light',
   embedded = false,
+  externalStatusFilter,
 }) {
   const isDark = theme === 'dark'
   const [allUsers, setAllUsers] = useState(() => getAllRegisteredUsers())
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('Pending Verification')
+  const [statusFilter, setStatusFilter] = useState(externalStatusFilter || 'Pending Verification')
+
+  useEffect(() => {
+    if (externalStatusFilter !== undefined) {
+      setStatusFilter(externalStatusFilter)
+    }
+  }, [externalStatusFilter])
   const [inspectingUser, setInspectingUser] = useState(null)
   const [remarks, setRemarks] = useState('')
   const [notice, setNotice] = useState('')
@@ -265,7 +272,8 @@ export default function AccountVerificationSection({
       )}
 
       {/* KPI Filter Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {!embedded && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { id: 'all', label: 'Eligible Accounts', value: counts.total, icon: ShieldCheck, color: 'text-blue-500' },
           { id: 'Pending Verification', label: 'Pending Approval', value: counts.pending, icon: Clock, color: 'text-amber-500' },
@@ -293,7 +301,8 @@ export default function AccountVerificationSection({
             </button>
           )
         })}
-      </div>
+        </div>
+      )}
 
       {notice && (
         <div

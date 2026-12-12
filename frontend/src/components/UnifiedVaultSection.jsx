@@ -59,11 +59,11 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
     isAdmin || (user?.role === 'government' && user?.profile?.adminTier !== 'Local Government')
   const [activeTab, setActiveTab] = useState(isAdmin ? 'verify' : 'my_vault')
   const [vaultData, setVaultData] = useState(() => getVaultDocumentsForViewer(user))
-  const [pendingAccountCount, setPendingAccountCount] = useState(() =>
-    getAllRegisteredUsers().filter(
-      (u) => canVerifyAccount(user, u) && getAccountVerificationStatus(u) === 'Pending Verification'
-    ).length
+  const [eligibleAccounts, setEligibleAccounts] = useState(() =>
+    getAllRegisteredUsers().filter((u) => canVerifyAccount(user, u))
   )
+  const [accountStatusFilter, setAccountStatusFilter] = useState('Pending Verification')
+  const [activeKpiId, setActiveKpiId] = useState(isAdmin ? 'doc_all' : 'my_all')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [notice, setNotice] = useState('')
@@ -84,10 +84,8 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const reloadVault = useCallback(() => {
     const fresh = getVaultDocumentsForViewer(user)
     setVaultData(fresh)
-    setPendingAccountCount(
-      getAllRegisteredUsers().filter(
-        (u) => canVerifyAccount(user, u) && getAccountVerificationStatus(u) === 'Pending Verification'
-      ).length
+    setEligibleAccounts(
+      getAllRegisteredUsers().filter((u) => canVerifyAccount(user, u))
     )
     setPreviewDoc((prev) => {
       if (!prev) return null
@@ -108,17 +106,143 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
     }
   }, [reloadVault])
 
-  const stats = useMemo(() => {
-    const combined = [...vaultData.myDocuments, ...vaultData.verifyQueue]
-    return {
-      total: combined.length,
-      myUploads: vaultData.myDocuments.length,
-      pendingQueue: vaultData.verifyQueue.filter(
-        (d) => d.verificationStatus === 'Pending Verification' || d.verificationStatus === 'Under Review'
-      ).length,
-      verified: combined.filter((d) => d.verificationStatus === 'Verified').length,
+  const kpiCards = useMemo(() => {
+    const myDocs = vaultData.myDocuments
+    const otherDocs = vaultData.verifyQueue
+    const pendingOtherDocs = otherDocs.filter(
+      (d) => d.verificationStatus === 'Pending Verification' || d.verificationStatus === 'Under Review'
+    ).length
+    const verifiedOtherDocs = otherDocs.filter((d) => d.verificationStatus === 'Verified').length
+
+    const myPending = myDocs.filter(
+      (d) => d.verificationStatus === 'Pending Verification' || d.verificationStatus === 'Under Review'
+    ).length
+    const myVerified = myDocs.filter((d) => d.verificationStatus === 'Verified').length
+
+    const acctTotal = eligibleAccounts.length
+    const acctPending = eligibleAccounts.filter(
+      (u) => getAccountVerificationStatus(u) === 'Pending Verification'
+    ).length
+    const acctVerified = eligibleAccounts.filter(
+      (u) => getAccountVerificationStatus(u) === 'Verified'
+    ).length
+
+    const cards = []
+
+    if (!isAdmin) {
+      cards.push(
+        {
+          id: 'my_all',
+          label: 'My Uploads',
+          value: myDocs.length,
+          icon: UploadCloud,
+          color: 'text-indigo-500',
+          onSelect: () => {
+            setActiveTab('my_vault')
+            setStatusFilter('all')
+          },
+        },
+        {
+          id: 'my_pending',
+          label: 'My Pending Docs',
+          value: myPending,
+          icon: Clock,
+          color: 'text-amber-500',
+          onSelect: () => {
+            setActiveTab('my_vault')
+            setStatusFilter('Pending Verification')
+          },
+        },
+        {
+          id: 'my_verified',
+          label: 'My Verified Docs',
+          value: myVerified,
+          icon: ShieldCheck,
+          color: 'text-emerald-500',
+          onSelect: () => {
+            setActiveTab('my_vault')
+            setStatusFilter('Verified')
+          },
+        }
+      )
     }
-  }, [vaultData])
+
+    cards.push(
+      {
+        id: 'doc_all',
+        label: isAdmin ? 'Total Documents' : 'Verify Others Docs',
+        value: otherDocs.length,
+        icon: FileText,
+        color: 'text-blue-500',
+        onSelect: () => {
+          setActiveTab('verify')
+          setStatusFilter('all')
+        },
+      },
+      {
+        id: 'doc_pending',
+        label: 'Pending Documents',
+        value: pendingOtherDocs,
+        icon: Clock,
+        color: 'text-amber-500',
+        onSelect: () => {
+          setActiveTab('verify')
+          setStatusFilter('Pending Verification')
+        },
+      },
+      {
+        id: 'doc_verified',
+        label: 'Verified Documents',
+        value: verifiedOtherDocs,
+        icon: ShieldCheck,
+        color: 'text-emerald-500',
+        onSelect: () => {
+          setActiveTab('verify')
+          setStatusFilter('Verified')
+        },
+      }
+    )
+
+    if (canVerifyAccounts) {
+      cards.push(
+        {
+          id: 'acct_all',
+          label: 'Total Accounts',
+          value: acctTotal,
+          icon: FileCheck2,
+          color: 'text-blue-400',
+          onSelect: () => {
+            setActiveTab('accounts')
+            setAccountStatusFilter('all')
+          },
+        },
+        {
+          id: 'acct_pending',
+          label: 'Pending Accounts',
+          value: acctPending,
+          icon: ShieldAlert,
+          color: 'text-amber-400',
+          onSelect: () => {
+            setActiveTab('accounts')
+            setAccountStatusFilter('Pending Verification')
+          },
+        },
+        {
+          id: 'acct_verified',
+          label: 'Verified Accounts',
+          value: acctVerified,
+          icon: CheckCircle2,
+          color: 'text-emerald-400',
+          onSelect: () => {
+            setActiveTab('accounts')
+            setAccountStatusFilter('Verified')
+          },
+        }
+      )
+    }
+
+    return cards
+  }, [vaultData, eligibleAccounts, isAdmin, canVerifyAccounts])
 
   const activeList = activeTab === 'my_vault' ? vaultData.myDocuments : vaultData.verifyQueue
 
@@ -260,27 +384,31 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
         )}
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className={`grid grid-cols-2 ${isAdmin ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-3 sm:gap-4`}>
-        {[
-          { label: 'Total Vault Docs', value: stats.total, icon: FileText, color: 'text-blue-500' },
-          ...(!isAdmin
-            ? [{ label: 'My Uploads', value: stats.myUploads, icon: UploadCloud, color: 'text-indigo-500' }]
-            : []),
-          { label: 'Pending / Review Queue', value: stats.pendingQueue, icon: Clock, color: 'text-amber-500' },
-          { label: 'Verified Records', value: stats.verified, icon: ShieldCheck, color: 'text-emerald-500' },
-        ].map((kpi) => {
+      {/* Interactive KPI Filter Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {kpiCards.map((kpi) => {
           const Icon = kpi.icon
+          const active = activeKpiId === kpi.id
           return (
-            <div key={kpi.label} className={`rounded-2xl border p-4 ${cardClass}`}>
-              <div className="flex items-center justify-between">
-                <span className={`text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            <button
+              key={kpi.id}
+              type="button"
+              onClick={() => {
+                setActiveKpiId(kpi.id)
+                kpi.onSelect()
+              }}
+              className={`text-left rounded-2xl border p-4 transition-all ${cardClass} ${
+                active ? 'ring-2 ring-blue-500/70 border-blue-500' : 'hover:border-blue-500/40'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[11px] font-semibold leading-tight ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                   {kpi.label}
                 </span>
-                <Icon className={`w-4 h-4 ${kpi.color}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${kpi.color}`} />
               </div>
               <div className="mt-2 text-2xl font-bold tracking-tight">{kpi.value}</div>
-            </div>
+            </button>
           )
         })}
       </div>
@@ -422,88 +550,43 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
         </form>
       )}
 
-      {/* Mode Tabs & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {( !isAdmin || canVerifyAccounts ) && (
-          <div className={`inline-flex flex-wrap p-1 rounded-xl border ${isDark ? 'bg-[#0f172a] border-slate-800' : 'bg-white border-slate-200'}`}>
-            {!isAdmin && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('my_vault')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                  activeTab === 'my_vault'
-                    ? 'bg-blue-600 text-white'
-                    : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                My Uploads ({vaultData.myDocuments.length})
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setActiveTab('verify')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                activeTab === 'verify'
-                  ? 'bg-blue-600 text-white'
-                  : isDark
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Verify Documents ({vaultData.verifyQueue.length})
-            </button>
-            {canVerifyAccounts && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('accounts')}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                  activeTab === 'accounts'
-                    ? 'bg-blue-600 text-white'
-                    : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Account Verifications ({pendingAccountCount})
-              </button>
-            )}
+      {/* Search & Status Filter (for document views) */}
+      {activeTab !== 'accounts' && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search title, category, ref no, or user..."
+              className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+            />
           </div>
-        )}
 
-        {activeTab !== 'accounts' && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 sm:max-w-lg">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search title, category, ref no, or user..."
-                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-              />
-            </div>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className={`px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-            >
-              <option value="all">All Statuses</option>
-              {VAULT_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={`px-3.5 py-2.5 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+          >
+            <option value="all">All Statuses</option>
+            {VAULT_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Account Verifications Tab OR Document List */}
       {activeTab === 'accounts' && canVerifyAccounts ? (
-        <AccountVerificationSection verifierUser={user} theme={theme} embedded />
+        <AccountVerificationSection
+          verifierUser={user}
+          theme={theme}
+          embedded
+          externalStatusFilter={accountStatusFilter}
+        />
       ) : (
       <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
         {filteredList.length === 0 ? (
