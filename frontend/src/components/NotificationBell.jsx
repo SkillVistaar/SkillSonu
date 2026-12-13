@@ -44,10 +44,12 @@ export default function NotificationBell({ user, isDark = false, onNavigate }) {
     reload()
     window.addEventListener('sv_notifications_changed', reload)
     window.addEventListener('sv_users_changed', reload)
+    window.addEventListener('sv_users_synced', reload)
     window.addEventListener('storage', reload)
     return () => {
       window.removeEventListener('sv_notifications_changed', reload)
       window.removeEventListener('sv_users_changed', reload)
+      window.removeEventListener('sv_users_synced', reload)
       window.removeEventListener('storage', reload)
     }
   }, [reload])

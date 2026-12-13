@@ -7,6 +7,7 @@ import {
   FileCheck2,
   FileText,
   FolderLock,
+  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -27,6 +28,7 @@ import {
 import { getAllRegisteredUsers, syncUsersFromBackend } from '../utils/authStore'
 import { canVerifyAccount, getAccountVerificationStatus } from '../utils/verificationRules'
 import AccountVerificationSection from './AccountVerificationSection'
+import LoadingRing from './LoadingRing'
 
 function getStatusBadge(status, isDark) {
   switch (status) {
@@ -58,13 +60,18 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const isAdmin = user?.role === 'admin'
   const canVerifyAccounts =
     isAdmin || (user?.role === 'government' && user?.profile?.adminTier !== 'Local Government')
-  const [activeTab, setActiveTab] = useState(isAdmin ? 'verify' : 'my_vault')
+  const [activeTab, setActiveTab] = useState(
+    isAdmin ? 'verify' : canVerifyAccounts ? 'accounts' : 'my_vault'
+  )
   const [vaultData, setVaultData] = useState(() => getVaultDocumentsForViewer(user))
   const [eligibleAccounts, setEligibleAccounts] = useState(() =>
     getAllRegisteredUsers().filter((u) => canVerifyAccount(user, u))
   )
+  const [syncing, setSyncing] = useState(false)
   const [accountStatusFilter, setAccountStatusFilter] = useState('Pending Verification')
-  const [activeKpiId, setActiveKpiId] = useState(isAdmin ? 'doc_all' : 'my_all')
+  const [activeKpiId, setActiveKpiId] = useState(
+    isAdmin ? 'doc_all' : canVerifyAccounts ? 'acct_pending' : 'my_all'
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [notice, setNotice] = useState('')
@@ -94,22 +101,33 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
       return all.find((d) => d.id === prev.id) || null
     })
     if (canVerifyAccounts) {
-      const { users: synced } = await syncUsersFromBackend()
-      setEligibleAccounts(synced.filter((u) => canVerifyAccount(user, u)))
+      setSyncing(true)
+      try {
+        const { users: synced } = await syncUsersFromBackend()
+        setEligibleAccounts(synced.filter((u) => canVerifyAccount(user, u)))
+      } finally {
+        setSyncing(false)
+      }
     }
   }, [user, canVerifyAccounts])
 
   useEffect(() => {
     reloadVault()
-    window.addEventListener('sv_vault_changed', reloadVault)
-    window.addEventListener('sv_users_changed', reloadVault)
-    window.addEventListener('storage', reloadVault)
-    return () => {
-      window.removeEventListener('sv_vault_changed', reloadVault)
-      window.removeEventListener('sv_users_changed', reloadVault)
-      window.removeEventListener('storage', reloadVault)
+    const syncLocalOnly = () => {
+      setVaultData(getVaultDocumentsForViewer(user))
+      setEligibleAccounts(getAllRegisteredUsers().filter((u) => canVerifyAccount(user, u)))
     }
-  }, [reloadVault])
+    window.addEventListener('sv_vault_changed', syncLocalOnly)
+    window.addEventListener('sv_users_changed', syncLocalOnly)
+    window.addEventListener('sv_users_synced', syncLocalOnly)
+    window.addEventListener('storage', syncLocalOnly)
+    return () => {
+      window.removeEventListener('sv_vault_changed', syncLocalOnly)
+      window.removeEventListener('sv_users_changed', syncLocalOnly)
+      window.removeEventListener('sv_users_synced', syncLocalOnly)
+      window.removeEventListener('storage', syncLocalOnly)
+    }
+  }, [reloadVault, user])
 
   const kpiCards = useMemo(() => {
     const myDocs = vaultData.myDocuments
@@ -547,16 +565,37 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
           </div>
         </div>
 
-        {!isAdmin && (
-          <button
-            type="button"
-            onClick={() => setShowUploadForm((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
-          >
-            <UploadCloud className="w-4 h-4" />
-            {showUploadForm ? 'Close Upload Form' : 'Upload Document'}
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {canVerifyAccounts && (
+            <button
+              type="button"
+              onClick={reloadVault}
+              disabled={syncing}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold disabled:opacity-60 ${
+                isDark
+                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+              }`}
+            >
+              {syncing ? (
+                <LoadingRing size="sm" className={isDark ? 'border-slate-200' : 'border-slate-700'} />
+              ) : (
+                <RefreshCw className="w-3.5 h-3.5" />
+              )}
+              Refresh
+            </button>
+          )}
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowUploadForm((prev) => !prev)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
+            >
+              <UploadCloud className="w-4 h-4" />
+              {showUploadForm ? 'Close Upload Form' : 'Upload Document'}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Interactive KPI Filter Cards */}

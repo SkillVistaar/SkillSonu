@@ -724,6 +724,9 @@ export async function syncUsersFromBackend() {
       String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
     )
     writeAccounts(sorted, false)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('sv_users_synced'))
+    }
     return { users: sorted, backendStatus: 'connected', apiBase }
   } catch {
     return { users: getAllRegisteredUsers(), backendStatus: 'offline', apiBase }
