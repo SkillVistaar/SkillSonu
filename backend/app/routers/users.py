@@ -183,6 +183,17 @@ def login_user(payload: UserLoginPayload, db: Session = Depends(get_db)):
     return serialize_user(matched)
 
 
+@router.get("/api/users/{user_uid}/session-check")
+def check_user_session(user_uid: str, email: Optional[str] = None, db: Session = Depends(get_db)):
+    user = db.query(models.PlatformUser).filter(models.PlatformUser.user_uid == user_uid).first()
+    if not user and email:
+        clean_email = email.strip().lower()
+        user = db.query(models.PlatformUser).filter(models.PlatformUser.email == clean_email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Account deleted or not found")
+    return serialize_user(user)
+
+
 @router.patch("/api/users/{user_uid}/profile")
 def update_user_profile(user_uid: str, payload: UserProfilePatch, db: Session = Depends(get_db)):
     user = db.query(models.PlatformUser).filter(models.PlatformUser.user_uid == user_uid).first()

@@ -146,9 +146,13 @@ export default function AdminUsersSection() {
     if (viewingUser?.id === targetId) {
       setViewingUser(null)
     }
-    const updated = await deleteUserAccountAsync(targetId)
-    setUsers(updated)
-    setActionNotice(`Erased ${targetName} and all login details from platform and database.`)
+    const res = await deleteUserAccountAsync(targetId)
+    setUsers(res.users || [])
+    if (res.backendDeleted) {
+      setActionNotice(`Erased ${targetName} and all login details from database and platform.`)
+    } else {
+      setActionNotice(`Removed ${targetName} locally, but database delete failed: ${res.backendError}`)
+    }
   }
 
   const viewSections = viewingUser

@@ -634,17 +634,64 @@ export async function deleteUserAccountAsync(userId) {
     },
   })
   const apiBase = getApiBaseUrl()
+  let backendDeleted = !apiBase
+  let backendError = ''
   if (apiBase) {
     try {
       const emailParam = target?.email ? `?email=${encodeURIComponent(target.email)}` : ''
-      await fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}${emailParam}`, {
+      const res = await fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}${emailParam}`, {
         method: 'DELETE',
       })
+      if (res.ok || res.status === 404) {
+        backendDeleted = true
+      } else {
+        backendError = `Backend returned HTTP ${res.status}`
+      }
     } catch {
-      // Ignore network failure
+      backendError = 'Backend unreachable (server may be waking up). Please click Refresh and retry delete.'
     }
   }
-  return getAllRegisteredUsers()
+  return { users: getAllRegisteredUsers(), backendDeleted, backendError }
+}
+
+export async function verifyActiveSessionStillExistsAsync() {
+  const active = getActiveSession()
+  if (!active || active.role === 'admin') return { valid: true, session: active }
+  const apiBase = getApiBaseUrl()
+  if (!apiBase) return { valid: true, session: active }
+  try {
+    const emailParam = active.email ? `?email=${encodeURIComponent(active.email)}` : ''
+    const res = await fetch(
+      `${apiBase}/api/users/${encodeURIComponent(active.id)}/session-check${emailParam}`
+    )
+    if (res.status === 404) {
+      eraseLocalUserFootprint(active)
+      return { valid: false, deleted: true }
+    }
+    if (res.ok) {
+      const fresh = await res.json()
+      const nextSession = {
+        ...active,
+        status: fresh.status || active.status,
+        warnings: fresh.warnings || active.warnings || [],
+        profile: { ...(active.profile || {}), ...(fresh.profile || {}) },
+        updatedAt: fresh.updatedAt || active.updatedAt,
+      }
+      try {
+        if (localStorage.getItem(SESSION_KEY)) {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+        } else {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(nextSession))
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return { valid: true, session: nextSession }
+    }
+  } catch {
+    // Ignore transient network errors
+  }
+  return { valid: true, session: active }
 }
 
 export async function syncUsersFromBackend() {

@@ -24,6 +24,7 @@ import PendingVerificationPage from '../components/PendingVerificationPage'
 import AccountVerificationSection from '../components/AccountVerificationSection'
 import ApprovedSection from '../components/ApprovedSection'
 import { isAccountVerified } from '../utils/verificationRules'
+import { verifyActiveSessionStillExistsAsync } from '../utils/authStore'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -99,6 +100,25 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
   useEffect(() => {
     setActiveNav(navItems[0]?.id || 'overview')
   }, [user?.role])
+
+  useEffect(() => {
+    let cancelled = false
+    const checkSession = async () => {
+      const res = await verifyActiveSessionStillExistsAsync()
+      if (cancelled) return
+      if (!res.valid) {
+        onSignOut()
+      } else if (res.session && onSessionUpdate) {
+        onSessionUpdate(res.session)
+      }
+    }
+    checkSession()
+    window.addEventListener('focus', checkSession)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', checkSession)
+    }
+  }, [user?.id, onSignOut, onSessionUpdate])
 
   if (!isAccountVerified(user)) {
     return (
