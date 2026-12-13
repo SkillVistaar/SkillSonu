@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Ban,
   CheckCircle2,
+  Download,
   Eye,
   FileCheck2,
   RefreshCw,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react'
 import LoadingRing from './LoadingRing'
 import UsernameBadge from './UsernameBadge'
+import { getVaultDocuments } from '../utils/vaultStore'
 import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
@@ -32,6 +34,23 @@ function formatOfficialValue(val) {
     return JSON.stringify(val)
   }
   return String(val)
+}
+
+function dataUrlToBlobUrl(dataUrl) {
+  try {
+    if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl
+    const [header, base64] = dataUrl.split(',')
+    const mimeMatch = header.match(/data:([^;]+)/)
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream'
+    const binary = atob(base64)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return URL.createObjectURL(new Blob([bytes], { type: mime }))
+  } catch {
+    return dataUrl
+  }
 }
 
 function getUserDisplayName(user) {
@@ -470,13 +489,65 @@ export default function AdminUsersSection() {
                       {visibleFields.map((field) => {
                         const rawVal = viewingUser.profile?.[field.name]
                         const isDoc = field.type === 'file'
+                        const docDataUrl = isDoc && typeof rawVal === 'object' ? rawVal?.dataUrl : ''
+                        const docName = isDoc && typeof rawVal === 'object' ? rawVal?.name : ''
+                        const docType = isDoc && typeof rawVal === 'object' ? rawVal?.type : ''
+                        const isPdf = docType === 'application/pdf' || docName?.toLowerCase().endsWith('.pdf')
+                        const isImage = docType?.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(docName || '')
+                        const previewUrl = docDataUrl ? (isPdf ? dataUrlToBlobUrl(docDataUrl) : docDataUrl) : ''
+
                         return (
-                          <div key={field.name} className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-                            <div className="text-[11px] text-slate-400">{field.label}</div>
-                            <div className="mt-0.5 font-semibold text-slate-100 break-words flex items-center gap-1.5">
-                              {isDoc && rawVal?.name && <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
-                              <span>{formatOfficialValue(rawVal)}</span>
+                          <div
+                            key={field.name}
+                            className={`p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5 ${
+                              isDoc && rawVal?.name ? 'sm:col-span-2' : ''
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="text-[11px] text-slate-400">{field.label}</div>
+                                <div className="mt-0.5 font-semibold text-slate-100 break-words flex items-center gap-1.5">
+                                  {isDoc && rawVal?.name && <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                                  <span>{formatOfficialValue(rawVal)}</span>
+                                </div>
+                              </div>
+                              {previewUrl && (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <a
+                                    href={previewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    Open
+                                  </a>
+                                  <a
+                                    href={docDataUrl}
+                                    download={docName}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-[11px] font-semibold text-white"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    Download
+                                  </a>
+                                </div>
+                              )}
                             </div>
+
+                            {previewUrl && isImage && (
+                              <img
+                                src={previewUrl}
+                                alt={docName}
+                                className="max-h-64 rounded-lg mx-auto object-contain border border-slate-800"
+                              />
+                            )}
+                            {previewUrl && isPdf && (
+                              <iframe
+                                src={previewUrl}
+                                title={docName}
+                                className="w-full h-64 rounded-lg border border-slate-800 bg-white"
+                              />
+                            )}
                           </div>
                         )
                       })}
@@ -484,6 +555,65 @@ export default function AdminUsersSection() {
                   </div>
                 )
               })}
+
+              {/* Unified Vault Documents Uploaded by User */}
+              {(() => {
+                const userVaultDocs = getVaultDocuments().filter((d) => d.ownerId === viewingUser.id)
+                if (userVaultDocs.length === 0) return null
+                return (
+                  <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 space-y-3">
+                    <h4 className="text-sm font-bold text-white border-b border-slate-800 pb-2">
+                      Unified Vault Documents ({userVaultDocs.length})
+                    </h4>
+                    <div className="space-y-3">
+                      {userVaultDocs.map((vd) => {
+                        const isPdf = vd.fileType === 'application/pdf' || vd.fileName?.toLowerCase().endsWith('.pdf')
+                        const isImage = vd.fileType?.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(vd.fileName || '')
+                        const previewUrl = vd.fileDataUrl ? (isPdf ? dataUrlToBlobUrl(vd.fileDataUrl) : vd.fileDataUrl) : ''
+                        return (
+                          <div key={vd.id} className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-white">{vd.title}</div>
+                                <div className="text-[11px] text-slate-400 font-mono">
+                                  {vd.fileName} · {vd.category} · {vd.verificationStatus}
+                                </div>
+                              </div>
+                              {previewUrl && (
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <a
+                                    href={previewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    Open
+                                  </a>
+                                  <a
+                                    href={vd.fileDataUrl}
+                                    download={vd.fileName}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-[11px] font-semibold text-white"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                    Download
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                            {previewUrl && isImage && (
+                              <img src={previewUrl} alt={vd.fileName} className="max-h-64 rounded-lg mx-auto object-contain border border-slate-800" />
+                            )}
+                            {previewUrl && isPdf && (
+                              <iframe src={previewUrl} title={vd.fileName} className="w-full h-64 rounded-lg border border-slate-800 bg-white" />
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         </div>
