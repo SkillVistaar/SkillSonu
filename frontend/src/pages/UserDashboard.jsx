@@ -57,7 +57,6 @@ const NAV_BY_ROLE = {
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'activity', label: 'Action History', icon: History },
-    { id: 'profile', label: 'My Profile (Edit)', icon: UserCheck },
   ],
   employer: [
     { id: 'overview', label: 'Enterprise Overview', icon: Activity },
@@ -68,7 +67,6 @@ const NAV_BY_ROLE = {
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
-    { id: 'profile', label: 'Company Profile (Edit)', icon: UserCheck },
   ],
   institute: [
     { id: 'overview', label: 'Campus Overview', icon: Activity },
@@ -79,19 +77,15 @@ const NAV_BY_ROLE = {
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
-    { id: 'profile', label: 'Campus Profile (Edit)', icon: UserCheck },
   ],
   government: [
     { id: 'overview', label: 'Jurisdiction Overview', icon: Landmark },
     { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'verifications', label: 'Account Verifications', icon: UserCheck },
-    { id: 'schemes', label: 'Schemes & Oversight', icon: Award },
-    { id: 'approvals', label: 'Institution Requests', icon: Users },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'approved', label: 'Approved', icon: CheckCircle2 },
     { id: 'activity', label: 'Action History', icon: History },
-    { id: 'profile', label: 'Officer Profile (Edit)', icon: UserCheck },
   ],
 }
 
