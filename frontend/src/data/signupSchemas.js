@@ -10,6 +10,10 @@ import {
   MINISTRIES_DEPARTMENTS,
   OCCUPATION_LIST,
   OFFICIAL_DESIGNATIONS,
+  GOVERNMENT_DESIGNATIONS,
+  INSTITUTE_DESIGNATIONS,
+  EMPLOYER_DESIGNATIONS,
+  TEACHER_DESIGNATIONS,
   QUALIFICATIONS,
   TRAINER_CATEGORIES,
   TRAINING_DELIVERY_MODES,
@@ -147,7 +151,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       title: 'Current Designation',
       subtitle: 'Your current institutional role and affiliation.',
       fields: [
-        { name: 'currentDesignation', label: 'Current Designation', type: 'select', options: OFFICIAL_DESIGNATIONS, placeholder: 'Select current designation', required: true },
+        { name: 'currentDesignation', label: 'Current Designation', type: 'select', options: TEACHER_DESIGNATIONS, placeholder: 'Type or select current designation', required: true },
         { name: 'affiliatedInstitution', label: 'Current School / Institute Name (if applicable)', type: 'text', placeholder: 'Enter school or institute name', required: false },
       ],
     },
@@ -198,7 +202,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       subtitle: 'Person authorized to manage hiring and compliance on SkillVistaar.',
       fields: [
         { name: 'signatoryName', label: 'Signatory Full Name', type: 'text', placeholder: 'Enter authorized signatory full name', required: true },
-        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: OFFICIAL_DESIGNATIONS, placeholder: 'Select official designation', required: true },
+        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: EMPLOYER_DESIGNATIONS, placeholder: 'Type or select official designation', required: true },
       ],
     },
     {
@@ -255,7 +259,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       subtitle: 'Principal, Director, or Authorized Registrar details.',
       fields: [
         { name: 'headFullName', label: 'Principal / Director Full Name', type: 'text', placeholder: 'Enter full name', required: true },
-        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: OFFICIAL_DESIGNATIONS, placeholder: 'Select official designation', required: true },
+        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: INSTITUTE_DESIGNATIONS, placeholder: 'Type or select official designation', required: true },
       ],
     },
     {
@@ -334,7 +338,7 @@ export const ROLE_SIGNUP_SCHEMAS = {
       subtitle: 'Authorized government officer details and gazette/appointment order.',
       fields: [
         { name: 'nodalOfficerName', label: 'Nodal Officer Full Name', type: 'text', placeholder: 'Enter nodal officer full name', required: true },
-        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: OFFICIAL_DESIGNATIONS, placeholder: 'Select official designation', required: true },
+        { name: 'officialDesignation', label: 'Official Designation', type: 'select', options: GOVERNMENT_DESIGNATIONS, placeholder: 'Type or select official designation', required: true },
         { name: 'officerId', label: 'Employee / Officer ID', type: 'text', placeholder: 'Enter official employee / service ID', required: true },
         { name: 'appointmentOrderNo', label: 'Appointment / Gazette Order No.', type: 'text', placeholder: 'e.g. GO/MSDE/2026/114', required: true },
         { name: 'appointmentOrderDate', label: 'Appointment Order Date', type: 'date', placeholder: 'Select appointment order date', required: true },

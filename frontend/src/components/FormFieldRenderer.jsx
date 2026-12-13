@@ -12,6 +12,7 @@ import {
 import { validateStrongPassword } from '../utils/authStore'
 import SkillCalendar from './SkillCalendar'
 import InstitutionSearchPicker from './InstitutionSearchPicker'
+import SearchableSelect from './SearchableSelect'
 
 export function validateSectionFields(fields, values, selectedRole, skipCredentialFields = false) {
   for (const field of fields) {
@@ -209,23 +210,19 @@ export default function FormFieldRenderer({
         <label htmlFor={field.name} className="block text-sm font-medium text-slate-700 mb-1">
           {field.label} {field.required && <span className="text-rose-500">*</span>}
         </label>
-        <select
+        <SearchableSelect
           id={field.name}
           value={val || ''}
-          onChange={(e) => {
+          options={ALL_STATES}
+          placeholder="Type or select State / UT"
+          onChange={(nextVal) => {
             if (onBulkUpdate) {
-              onBulkUpdate({ [field.name]: e.target.value, district: '', block: '' })
+              onBulkUpdate({ [field.name]: nextVal, district: '', block: '' })
             } else {
-              onChange(field.name, e.target.value)
+              onChange(field.name, nextVal)
             }
           }}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">Select State / UT</option>
-          {ALL_STATES.map((st) => (
-            <option key={st} value={st}>{st}</option>
-          ))}
-        </select>
+        />
       </div>
     )
   }
@@ -238,24 +235,20 @@ export default function FormFieldRenderer({
         <label htmlFor={field.name} className="block text-sm font-medium text-slate-700 mb-1">
           {field.label} {field.required && <span className="text-rose-500">*</span>}
         </label>
-        <select
+        <SearchableSelect
           id={field.name}
           disabled={!stateVal}
           value={val || ''}
-          onChange={(e) => {
+          options={districts}
+          placeholder={stateVal ? 'Type or select District' : 'Select State / UT first'}
+          onChange={(nextVal) => {
             if (onBulkUpdate) {
-              onBulkUpdate({ [field.name]: e.target.value, block: '' })
+              onBulkUpdate({ [field.name]: nextVal, block: '' })
             } else {
-              onChange(field.name, e.target.value)
+              onChange(field.name, nextVal)
             }
           }}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">{stateVal ? 'Select District' : 'Select State / UT first'}</option>
-          {districts.map((d) => (
-            <option key={d} value={d}>{d}</option>
-          ))}
-        </select>
+        />
       </div>
     )
   }
@@ -271,17 +264,13 @@ export default function FormFieldRenderer({
           {field.label} {field.required && <span className="text-rose-500">*</span>}
         </label>
         {blocks.length > 0 ? (
-          <select
+          <SearchableSelect
             id={field.name}
             value={val || ''}
-            onChange={(e) => onChange(field.name, e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">Select Local Block / Tehsil</option>
-            {blocks.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
+            options={blocks}
+            placeholder="Type or select Local Block / Tehsil"
+            onChange={(nextVal) => onChange(field.name, nextVal)}
+          />
         ) : (
           <input
             id={field.name}
@@ -302,25 +291,13 @@ export default function FormFieldRenderer({
         <label htmlFor={field.name} className="block text-sm font-medium text-slate-700 mb-1">
           {field.label} {field.required && <span className="text-rose-500">*</span>}
         </label>
-        <select
+        <SearchableSelect
           id={field.name}
           value={val || ''}
-          onChange={(e) => onChange(field.name, e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          <option value="">{field.placeholder || `Select ${field.label}`}</option>
-          {(field.options || []).map((opt) =>
-            typeof opt === 'string' ? (
-              <option key={opt} value={opt}>{opt}</option>
-            ) : (
-              <optgroup key={opt.group} label={opt.group}>
-                {opt.items.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
-              </optgroup>
-            )
-          )}
-        </select>
+          options={field.options || []}
+          placeholder={field.placeholder || `Type or select ${field.label}`}
+          onChange={(nextVal) => onChange(field.name, nextVal)}
+        />
       </div>
     )
   }
