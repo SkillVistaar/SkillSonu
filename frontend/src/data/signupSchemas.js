@@ -190,7 +190,6 @@ export const ROLE_SIGNUP_SCHEMAS = {
       fields: [
         { name: 'state', label: 'State / UT', type: 'state', required: true },
         { name: 'district', label: 'District', type: 'district', stateField: 'state', required: true },
-        { name: 'block', label: 'Local Block / Tehsil', type: 'block', stateField: 'state', districtField: 'district', required: false },
         { name: 'city', label: 'City', type: 'text', placeholder: 'Enter city', required: true },
         { name: 'pincode', label: 'Postal Code (PIN)', type: 'text', placeholder: '6-digit PIN code', required: true, pattern: /^\d{6}$/, patternMessage: 'Enter a valid 6-digit PIN code.' },
         { name: 'streetAddress', label: 'Full Corporate Street Address', type: 'textarea', placeholder: 'Building, Street, Industrial Area / Landmark', required: true },
