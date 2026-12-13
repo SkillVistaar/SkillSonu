@@ -17,6 +17,7 @@ import {
 import LoadingRing from './LoadingRing'
 import UsernameBadge from './UsernameBadge'
 import { getVaultDocuments } from '../utils/vaultStore'
+import { isAccountVerified } from '../utils/verificationRules'
 import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
@@ -100,13 +101,19 @@ export default function AdminUsersSection() {
     }
   }, [refreshUsers])
 
-  // Real, live counts per role + total
+  // Only verified accounts are listed in All Platform Users
+  const verifiedUsers = useMemo(
+    () => users.filter((u) => isAccountVerified(u)),
+    [users]
+  )
+
+  // Real, live counts per role + total (verified accounts only)
   const countCards = useMemo(() => {
     const cards = [
-      { id: 'all', label: 'Total Users', count: users.length, accent: 'text-blue-400', ring: 'border-blue-500 bg-blue-600/15' },
+      { id: 'all', label: 'Total Users', count: verifiedUsers.length, accent: 'text-blue-400', ring: 'border-blue-500 bg-blue-600/15' },
     ]
     for (const role of USER_TYPES) {
-      const count = users.filter((u) => u.role === role.id).length
+      const count = verifiedUsers.filter((u) => u.role === role.id).length
       cards.push({
         id: role.id,
         label: role.name,
@@ -116,12 +123,12 @@ export default function AdminUsersSection() {
       })
     }
     return cards
-  }, [users])
+  }, [verifiedUsers])
 
   // Filtered list (already sorted latest first from getAllRegisteredUsers)
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return users.filter((u) => {
+    return verifiedUsers.filter((u) => {
       if (roleFilter !== 'all' && u.role !== roleFilter) return false
       if (!q) return true
       const p = u.profile || {}
@@ -134,7 +141,7 @@ export default function AdminUsersSection() {
         (p.district || '').toLowerCase().includes(q)
       )
     })
-  }, [users, roleFilter, searchQuery])
+  }, [verifiedUsers, roleFilter, searchQuery])
 
   const handleToggleSuspend = (user) => {
     const nextStatus = user.status === 'Suspended' ? 'Active' : 'Suspended'

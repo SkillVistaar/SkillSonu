@@ -14,7 +14,7 @@ import { USER_TYPES } from '../data/userTypes'
 import { getAllRegisteredUsers, syncUsersFromBackend } from '../utils/authStore'
 import { getVaultDocuments } from '../utils/vaultStore'
 import { getActivityForUser } from '../utils/activityStore'
-import { VERIFICATION_REQUIRED_ROLES, getAccountVerificationStatus } from '../utils/verificationRules'
+import { VERIFICATION_REQUIRED_ROLES, getAccountVerificationStatus, isAccountVerified } from '../utils/verificationRules'
 
 export default function AdminHomeSection({ adminUser, onNavigate }) {
   const [users, setUsers] = useState(() => getAllRegisteredUsers())
@@ -44,6 +44,11 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
     }
   }, [refreshAll])
 
+  const verifiedUsers = useMemo(
+    () => users.filter((u) => isAccountVerified(u)),
+    [users]
+  )
+
   const stats = useMemo(() => {
     const pendingVault = vaultDocs.filter(
       (d) => d.verificationStatus === 'Pending Verification' || d.verificationStatus === 'Under Review'
@@ -55,14 +60,14 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
         getAccountVerificationStatus(u) === 'Pending Verification'
     ).length
     return {
-      totalUsers: users.length,
+      totalUsers: verifiedUsers.length,
       pendingAccounts,
       pendingVault,
       verifiedVault,
       totalVault: vaultDocs.length,
       totalActions: activities.length,
     }
-  }, [users, vaultDocs, activities])
+  }, [users, verifiedUsers, vaultDocs, activities])
 
   return (
     <div className="space-y-6">
@@ -186,7 +191,7 @@ export default function AdminHomeSection({ adminUser, onNavigate }) {
           </div>
           <div className="space-y-2.5">
             {USER_TYPES.map((role) => {
-              const count = users.filter((u) => u.role === role.id).length
+              const count = verifiedUsers.filter((u) => u.role === role.id).length
               return (
                 <div
                   key={role.id}
