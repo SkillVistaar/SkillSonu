@@ -23,6 +23,7 @@ import {
   getAccountVerificationStatus,
 } from '../utils/verificationRules'
 import LoadingRing from './LoadingRing'
+import UsernameBadge from './UsernameBadge'
 
 function extractSubmittedDocuments(user) {
   if (!user) return []
@@ -361,8 +362,9 @@ export default function AccountVerificationSection({
                     <tr key={u.id} className={isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50'}>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold">{getDisplayName(u)}</div>
-                        <div className={`text-[11px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                          {u.username} · {u.email}
+                        <div className={`text-[11px] font-mono flex items-center gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                          <UsernameBadge username={u.username} role={u.role} />
+                          <span>· {u.email}</span>
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
@@ -427,7 +429,7 @@ export default function AccountVerificationSection({
                   <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {inspectingUser.roleName}
                     {inspectingUser.profile?.adminTier ? ` · ${inspectingUser.profile.adminTier}` : ''} ·{' '}
-                    <span className="font-mono">{inspectingUser.username}</span>
+                    <UsernameBadge username={inspectingUser.username} role={inspectingUser.role} />
                   </p>
                 </div>
                 <button

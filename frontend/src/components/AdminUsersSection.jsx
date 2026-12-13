@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import LoadingRing from './LoadingRing'
+import UsernameBadge from './UsernameBadge'
 import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
@@ -298,7 +299,9 @@ export default function AdminUsersSection() {
                   <tr key={user.id} className="hover:bg-slate-900/40">
                     <td className="px-4 py-3">
                       <div className="font-semibold text-white">{getUserDisplayName(user)}</div>
-                      <div className="font-mono text-[11px] text-blue-400">{user.username}</div>
+                      <div className="text-[11px] text-blue-400">
+                        <UsernameBadge username={user.username} role={user.role} />
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-slate-200 font-medium">{user.roleName}</td>
                     <td className="px-4 py-3 text-slate-300">
@@ -411,7 +414,9 @@ export default function AdminUsersSection() {
               <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <div className="text-slate-400">Unified Username</div>
-                  <div className="font-mono font-bold text-blue-400 mt-0.5">{viewingUser.username}</div>
+                  <div className="font-bold text-blue-400 mt-0.5">
+                    <UsernameBadge username={viewingUser.username} role={viewingUser.role} />
+                  </div>
                 </div>
                 <div>
                   <div className="text-slate-400">Verified Email</div>

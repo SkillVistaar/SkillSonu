@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CheckCircle2, Eye, EyeOff, FileCheck2, Upload } from 'lucide-react'
+import { CheckCircle2, Eye, EyeOff, FileCheck2, Upload, User } from 'lucide-react'
 import { ALL_STATES, getBlocksForDistrict, getDistrictsForState } from '../data/territoryData'
+import { USER_TYPES } from '../data/userTypes'
 import {
-  ROLE_USERNAME_PREFIX,
   formatUnifiedUsername,
   isUsernameAvailable,
   normalizeHandle,
@@ -87,7 +87,8 @@ export default function FormFieldRenderer({
   }
 
   if (field.type === 'username') {
-    const rolePrefix = ROLE_USERNAME_PREFIX[selectedRole] || 'user'
+    const roleMeta = USER_TYPES.find((r) => r.id === selectedRole)
+    const RoleIcon = roleMeta?.icon || User
     const handle = val || ''
     const status = validateHandle(handle)
     const available = status.valid && isUsernameAvailable(selectedRole, handle)
@@ -118,8 +119,11 @@ export default function FormFieldRenderer({
         </div>
 
         <div className="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
-          <span className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-xs font-mono font-semibold text-blue-700 select-none">
-            @{rolePrefix}.
+          <span
+            title={roleMeta?.name || 'User'}
+            className="px-3 py-2.5 bg-slate-100 border-r border-slate-200 text-blue-700 flex items-center justify-center select-none"
+          >
+            <RoleIcon className="w-4 h-4" />
           </span>
           <input
             id={field.name}
@@ -131,8 +135,12 @@ export default function FormFieldRenderer({
           />
         </div>
 
-        <div className="text-[11px] text-slate-500">
-          Organized ID: <span className="font-mono font-semibold text-slate-800">{organized}</span>
+        <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+          <span>Username:</span>
+          <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-800">
+            <RoleIcon className="w-3.5 h-3.5 text-blue-600" />
+            {organized || '—'}
+          </span>
         </div>
 
         {suggestions.length > 0 && (
@@ -143,9 +151,10 @@ export default function FormFieldRenderer({
                 key={sug}
                 type="button"
                 onClick={() => onChange(field.name, sug)}
-                className="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-blue-300 text-[11px] font-mono text-slate-700 hover:text-blue-700"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:border-blue-300 text-[11px] font-mono text-slate-700 hover:text-blue-700"
               >
-                @{rolePrefix}.{sug}
+                <RoleIcon className="w-3 h-3 text-blue-600" />
+                {sug}
               </button>
             ))}
           </div>

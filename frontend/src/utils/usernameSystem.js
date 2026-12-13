@@ -20,11 +20,11 @@ const RESERVED_HANDLES = new Set([
 ])
 
 const SEEDED_USERNAMES = [
-  '@cand.alex_morgan',
-  '@emp.acme_corp',
-  '@inst.national_skill',
-  '@trn.priya_sharma',
-  '@gov.skill_mission',
+  'alex_morgan',
+  'acme_corp',
+  'national_skill',
+  'priya_sharma',
+  'skill_mission',
 ]
 
 /**
@@ -41,13 +41,18 @@ export function normalizeHandle(raw = '') {
     .slice(0, 24)
 }
 
+export function stripRolePrefix(username = '') {
+  return String(username || '')
+    .trim()
+    .replace(/^@(?:cand|emp|inst|trn|gov|user)\./i, '')
+    .replace(/^@/, '')
+}
+
 /**
- * Formats an organized, role-prefixed unified username: @<prefix>.<handle>
+ * Formats a clean unified username without @role prefix.
  */
-export function formatUnifiedUsername(roleId, handle) {
-  const prefix = ROLE_USERNAME_PREFIX[roleId] || 'user'
-  const clean = normalizeHandle(handle)
-  return clean ? `@${prefix}.${clean}` : `@${prefix}.`
+export function formatUnifiedUsername(_roleId, handle) {
+  return normalizeHandle(stripRolePrefix(handle))
 }
 
 /**
