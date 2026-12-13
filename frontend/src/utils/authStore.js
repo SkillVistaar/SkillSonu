@@ -694,42 +694,92 @@ export async function verifyActiveSessionStillExistsAsync() {
   return { valid: true, session: active }
 }
 
-export async function syncUsersFromBackend() {
+let inFlightSyncPromise = null
+let lastSyncAt = 0
+
+export async function syncUsersFromBackend(force = false) {
   const apiBase = getApiBaseUrl()
   if (!apiBase) {
     return { users: getAllRegisteredUsers(), backendStatus: 'not_configured', apiBase: '' }
   }
-  try {
-    const res = await fetch(`${apiBase}/api/admin/users`)
-    if (!res.ok) {
-      return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
+  if (!force && inFlightSyncPromise) {
+    return inFlightSyncPromise
+  }
+  if (!force && Date.now() - lastSyncAt < 3000) {
+    const cached = getAllRegisteredUsers()
+    if (cached.length > 0) {
+      return { users: cached, backendStatus: 'connected', apiBase }
     }
-    const remoteUsers = await res.json()
-    if (!Array.isArray(remoteUsers)) {
-      return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
-    }
+  }
 
-    // Backend DB is the authoritative source of truth:
-    // erase any stale local accounts that were deleted from the database.
-    const localUsers = readAccounts()
-    const remoteIds = new Set(remoteUsers.map((u) => u.id))
-    const remoteEmails = new Set(remoteUsers.map((u) => normalizeIdentifier(u.email)))
-    for (const localU of localUsers) {
-      if (!remoteIds.has(localU.id) && !remoteEmails.has(normalizeIdentifier(localU.email))) {
-        eraseLocalUserFootprint(localU)
+  inFlightSyncPromise = (async () => {
+    try {
+      const res = await fetch(`${apiBase}/api/admin/users`)
+      if (!res.ok) {
+        return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
       }
-    }
+      const remoteUsers = await res.json()
+      if (!Array.isArray(remoteUsers)) {
+        return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
+      }
 
-    const sorted = [...remoteUsers].sort((a, b) =>
-      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
-    )
-    writeAccounts(sorted, false)
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('sv_users_synced'))
+      // Backend DB is the authoritative source of truth:
+      // erase any stale local accounts that were deleted from the database.
+      const localUsers = readAccounts()
+      const localById = new Map(localUsers.map((u) => [u.id, u]))
+      const remoteIds = new Set(remoteUsers.map((u) => u.id))
+      const remoteEmails = new Set(remoteUsers.map((u) => normalizeIdentifier(u.email)))
+      for (const localU of localUsers) {
+        if (!remoteIds.has(localU.id) && !remoteEmails.has(normalizeIdentifier(localU.email))) {
+          eraseLocalUserFootprint(localU)
+        }
+      }
+
+      // Preserve any already-fetched file dataUrls from local cache when merging lightweight list items
+      const mergedRemote = remoteUsers.map((ru) => {
+        const localMatch = localById.get(ru.id)
+        if (!localMatch?.profile) return ru
+        const nextProfile = { ...(ru.profile || {}) }
+        for (const [k, v] of Object.entries(nextProfile)) {
+          if (v && typeof v === 'object' && v.hasFile && !v.dataUrl && localMatch.profile[k]?.dataUrl) {
+            nextProfile[k] = { ...v, dataUrl: localMatch.profile[k].dataUrl }
+          }
+        }
+        return { ...ru, profile: nextProfile }
+      })
+
+      const sorted = mergedRemote.sort((a, b) =>
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      )
+      writeAccounts(sorted, false)
+      lastSyncAt = Date.now()
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('sv_users_synced'))
+      }
+      return { users: sorted, backendStatus: 'connected', apiBase }
+    } catch {
+      return { users: getAllRegisteredUsers(), backendStatus: 'offline', apiBase }
+    } finally {
+      inFlightSyncPromise = null
     }
-    return { users: sorted, backendStatus: 'connected', apiBase }
+  })()
+
+  return inFlightSyncPromise
+}
+
+export async function fetchFullUserDetailsAsync(userId) {
+  const local = readAccounts().find((a) => a.id === userId) || null
+  const apiBase = getApiBaseUrl()
+  if (!apiBase || !userId) return local
+  try {
+    const res = await fetch(`${apiBase}/api/users/${encodeURIComponent(userId)}`)
+    if (!res.ok) return local
+    const fullUser = await res.json()
+    const updated = readAccounts().map((a) => (a.id === userId ? { ...a, ...fullUser } : a))
+    writeAccounts(updated, false)
+    return fullUser
   } catch {
-    return { users: getAllRegisteredUsers(), backendStatus: 'offline', apiBase }
+    return local
   }
 }
 

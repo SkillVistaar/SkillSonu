@@ -30,7 +30,23 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def serialize_user(u: models.PlatformUser) -> Dict[str, Any]:
+def _strip_profile_files(profile: Dict[str, Any]) -> Dict[str, Any]:
+    cleaned: Dict[str, Any] = {}
+    for k, v in profile.items():
+        if isinstance(v, dict) and "dataUrl" in v:
+            copy = {fk: fv for fk, fv in v.items() if fk != "dataUrl"}
+            if v.get("dataUrl"):
+                copy["hasFile"] = True
+            cleaned[k] = copy
+        else:
+            cleaned[k] = v
+    return cleaned
+
+
+def serialize_user(u: models.PlatformUser, include_files: bool = True) -> Dict[str, Any]:
+    profile = json.loads(u.profile_json or "{}")
+    if not include_files and isinstance(profile, dict):
+        profile = _strip_profile_files(profile)
     return {
         "id": u.user_uid,
         "role": u.role,
@@ -40,7 +56,7 @@ def serialize_user(u: models.PlatformUser) -> Dict[str, Any]:
         "mobile": u.mobile,
         "status": u.status,
         "warnings": json.loads(u.warnings_json or "[]"),
-        "profile": json.loads(u.profile_json or "{}"),
+        "profile": profile,
         "createdAt": u.created_at.isoformat() if u.created_at else None,
         "updatedAt": u.updated_at.isoformat() if u.updated_at else None,
     }
@@ -208,14 +224,22 @@ def update_user_profile(user_uid: str, payload: UserProfilePatch, db: Session = 
     return serialize_user(user)
 
 
+@router.get("/api/users/{user_uid}")
+def get_single_user(user_uid: str, db: Session = Depends(get_db)):
+    user = db.query(models.PlatformUser).filter(models.PlatformUser.user_uid == user_uid).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return serialize_user(user, include_files=True)
+
+
 @router.get("/api/admin/users")
-def admin_list_users(db: Session = Depends(get_db)):
+def admin_list_users(include_files: bool = False, db: Session = Depends(get_db)):
     users = (
         db.query(models.PlatformUser)
         .order_by(models.PlatformUser.created_at.desc())
         .all()
     )
-    return [serialize_user(u) for u in users]
+    return [serialize_user(u, include_files=include_files) for u in users]
 
 
 @router.post("/api/admin/users/{user_uid}/warn")

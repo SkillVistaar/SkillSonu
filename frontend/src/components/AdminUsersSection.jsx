@@ -22,6 +22,7 @@ import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
   deleteUserAccountAsync,
+  fetchFullUserDetailsAsync,
   getAllRegisteredUsers,
   syncUsersFromBackend,
   updateUserAccountStatus,
@@ -82,11 +83,19 @@ export default function AdminUsersSection() {
     setSyncInfo((prev) => ({ ...prev, backendStatus: 'checking' }))
     const localFresh = getAllRegisteredUsers()
     setUsers(localFresh)
-    const { users: synced, backendStatus, apiBase } = await syncUsersFromBackend()
+    const { users: synced, backendStatus, apiBase } = await syncUsersFromBackend(true)
     setUsers(synced)
     setSyncInfo({ backendStatus, apiBase })
     setViewingUser((prev) => (prev ? synced.find((u) => u.id === prev.id) || null : null))
   }, [])
+
+  const handleViewUser = async (user) => {
+    setViewingUser(user)
+    const full = await fetchFullUserDetailsAsync(user.id)
+    if (full) {
+      setViewingUser((prev) => (prev && prev.id === full.id ? full : prev))
+    }
+  }
 
   useEffect(() => {
     refreshUsers()
@@ -582,7 +591,7 @@ export default function AdminUsersSection() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setViewingUser(user)}
+                          onClick={() => handleViewUser(user)}
                           title="View All Official Information"
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 font-semibold"
                         >

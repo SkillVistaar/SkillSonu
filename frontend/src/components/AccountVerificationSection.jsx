@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import {
+  fetchFullUserDetailsAsync,
   getAllRegisteredUsers,
   syncUsersFromBackend,
   verifyTargetAccountAsync,
@@ -148,16 +149,25 @@ export default function AccountVerificationSection({
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
     setLoading(true)
     setAllUsers(getAllRegisteredUsers())
     try {
-      const { users } = await syncUsersFromBackend()
+      const { users } = await syncUsersFromBackend(force)
       setAllUsers(users)
     } finally {
       setLoading(false)
     }
   }, [])
+
+  const handleInspectUser = async (u) => {
+    setInspectingUser(u)
+    setRemarks(u.profile?.verificationRemarks || '')
+    const full = await fetchFullUserDetailsAsync(u.id)
+    if (full) {
+      setInspectingUser((prev) => (prev && prev.id === full.id ? full : prev))
+    }
+  }
 
   useEffect(() => {
     refresh()
@@ -447,7 +457,7 @@ export default function AccountVerificationSection({
 
           <button
             type="button"
-            onClick={refresh}
+            onClick={() => refresh(true)}
             disabled={loading}
             className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 disabled:opacity-60 ${
               isDark
@@ -579,10 +589,7 @@ export default function AccountVerificationSection({
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => {
-                            setInspectingUser(u)
-                            setRemarks(u.profile?.verificationRemarks || '')
-                          }}
+                          onClick={() => handleInspectUser(u)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold"
                         >
                           <Eye className="w-3.5 h-3.5" />
