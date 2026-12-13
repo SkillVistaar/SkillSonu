@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   CheckCircle2,
   Download,
   Eye,
@@ -8,7 +9,6 @@ import {
   Search,
   ShieldCheck,
   UserCheck,
-  X,
 } from 'lucide-react'
 import { getApprovedItemsForVerifier } from '../utils/approvedStore'
 
@@ -81,6 +81,140 @@ export default function ApprovedSection({ user, theme = 'light' }) {
   const inputClass = isDark
     ? 'bg-[#0b1120] border-slate-700 text-white placeholder-slate-500 focus:border-blue-500'
     : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-600'
+
+  if (selectedItem) {
+    return (
+      <div className="sv-page-enter space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedItem(null)}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+              isDark
+                ? 'bg-[#0f172a] border-slate-800 hover:border-slate-700 text-slate-200'
+                : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Approved Archive
+          </button>
+        </div>
+
+        <div className={`w-full rounded-2xl border overflow-hidden ${cardClass}`}>
+          <div className={`px-6 py-4 border-b flex flex-wrap items-center justify-between gap-4 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/80'}`}>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="text-base font-bold truncate">{selectedItem.title}</h3>
+                <span
+                  className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                    isDark
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}
+                >
+                  Verified & Approved
+                </span>
+              </div>
+              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {selectedItem.subtitle} · Approved on{' '}
+                {selectedItem.approvedAt ? new Date(selectedItem.approvedAt).toLocaleString('en-IN') : '—'}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-6 text-xs">
+            {selectedItem.remarks && (
+              <div className={`p-3.5 rounded-xl border ${isDark ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+                <span className="font-semibold">Approval Remarks: </span>
+                {selectedItem.remarks}
+              </div>
+            )}
+
+            <div>
+              <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Approved Details
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {Object.entries(selectedItem.details || {}).map(([k, v]) => (
+                  <div key={k} className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                    <div className={`text-[10px] uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                      {k}
+                    </div>
+                    <div className="font-medium mt-1 break-words">{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Approved Documents ({(selectedItem.documents || []).length})
+              </h4>
+              {(selectedItem.documents || []).length === 0 ? (
+                <div className={`p-4 rounded-xl border text-center ${isDark ? 'border-slate-800 bg-[#0b1120] text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
+                  No documents attached.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {selectedItem.documents.map((doc) => {
+                    const isPdf = doc.type === 'application/pdf' || doc.name?.toLowerCase().endsWith('.pdf')
+                    const isImage = doc.type?.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(doc.name || '')
+                    const previewUrl = doc.dataUrl ? (isPdf ? dataUrlToBlobUrl(doc.dataUrl) : doc.dataUrl) : ''
+
+                    return (
+                      <div key={doc.id} className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isDark ? 'bg-emerald-500/15 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
+                              <FileText className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-semibold truncate">{doc.label}</div>
+                              <div className={`text-[11px] font-mono truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                {doc.name} {doc.size ? `· ${(doc.size / 1024).toFixed(1)} KB` : ''}
+                              </div>
+                            </div>
+                          </div>
+                          {previewUrl && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <a
+                                href={previewUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold ${isDark ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200' : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'}`}
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                Open
+                              </a>
+                              <a
+                                href={doc.dataUrl}
+                                download={doc.name}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Download
+                              </a>
+                            </div>
+                          )}
+                        </div>
+
+                        {previewUrl && isImage && (
+                          <img src={previewUrl} alt={doc.name} className="max-h-80 rounded-lg mx-auto object-contain border border-slate-800/40" />
+                        )}
+                        {previewUrl && isPdf && (
+                          <iframe src={previewUrl} title={doc.name} className="w-full h-80 rounded-lg border border-slate-800/40 bg-white" />
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -233,150 +367,6 @@ export default function ApprovedSection({ user, theme = 'light' }) {
           </div>
         )}
       </div>
-
-      {/* Review Approved Record Modal */}
-      {selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-xs sv-backdrop-enter">
-          <div className={`sv-modal-enter w-full max-w-3xl rounded-2xl border shadow-2xl overflow-hidden max-h-[88vh] flex flex-col ${cardClass}`}>
-            <div className={`px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/80'}`}>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h3 className="text-base font-bold truncate">{selectedItem.title}</h3>
-                  <span
-                    className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                      isDark
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    }`}
-                  >
-                    Verified & Approved
-                  </span>
-                </div>
-                <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {selectedItem.subtitle} · Approved on{' '}
-                  {selectedItem.approvedAt ? new Date(selectedItem.approvedAt).toLocaleString('en-IN') : '—'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                className={`p-2 rounded-xl border shrink-0 ${isDark ? 'border-slate-800 hover:bg-slate-800 text-slate-400' : 'border-slate-200 hover:bg-slate-100 text-slate-500'}`}
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto space-y-6 text-xs flex-1">
-              {selectedItem.remarks && (
-                <div className={`p-3.5 rounded-xl border ${isDark ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
-                  <span className="font-semibold">Approval Remarks: </span>
-                  {selectedItem.remarks}
-                </div>
-              )}
-
-              {/* Full Details */}
-              <div>
-                <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Approved Details
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {Object.entries(selectedItem.details || {}).map(([k, v]) => (
-                    <div key={k} className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                      <div className={`text-[10px] uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                        {k}
-                      </div>
-                      <div className="font-medium mt-1 break-words">{v}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Approved Documents */}
-              <div>
-                <h4 className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Approved Documents ({(selectedItem.documents || []).length})
-                </h4>
-                {(selectedItem.documents || []).length === 0 ? (
-                  <div className={`p-4 rounded-xl border text-center ${isDark ? 'border-slate-800 bg-[#0b1120] text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
-                    No documents attached.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {selectedItem.documents.map((doc) => {
-                      const isPdf =
-                        doc.type === 'application/pdf' ||
-                        doc.name?.toLowerCase().endsWith('.pdf')
-                      const isImage =
-                        doc.type?.startsWith('image/') ||
-                        /\.(jpe?g|png|webp)$/i.test(doc.name || '')
-                      const previewUrl = doc.dataUrl
-                        ? isPdf
-                          ? dataUrlToBlobUrl(doc.dataUrl)
-                          : doc.dataUrl
-                        : ''
-
-                      return (
-                        <div key={doc.id} className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${isDark ? 'bg-emerald-500/15 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
-                                <FileText className="w-4 h-4" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="font-semibold truncate">{doc.label}</div>
-                                <div className={`text-[11px] font-mono truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                                  {doc.name} {doc.size ? `· ${(doc.size / 1024).toFixed(1)} KB` : ''}
-                                </div>
-                              </div>
-                            </div>
-                            {previewUrl && (
-                              <div className="flex items-center gap-2 shrink-0">
-                                <a
-                                  href={previewUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold ${isDark ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200' : 'border-slate-200 bg-white hover:bg-slate-100 text-slate-700'}`}
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  Open
-                                </a>
-                                <a
-                                  href={doc.dataUrl}
-                                  download={doc.name}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  Download
-                                </a>
-                              </div>
-                            )}
-                          </div>
-
-                          {previewUrl && isImage && (
-                            <img
-                              src={previewUrl}
-                              alt={doc.name}
-                              className="max-h-72 rounded-lg mx-auto object-contain border border-slate-800/40"
-                            />
-                          )}
-                          {previewUrl && isPdf && (
-                            <iframe
-                              src={previewUrl}
-                              title={doc.name}
-                              className="w-full h-72 rounded-lg border border-slate-800/40 bg-white"
-                            />
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

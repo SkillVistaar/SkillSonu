@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Eye,
@@ -350,6 +351,176 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
     ? 'bg-[#0b1120] border-slate-700 text-white placeholder-slate-500 focus:border-blue-500'
     : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-600'
 
+  if (previewDoc) {
+    return (
+      <div className="sv-page-enter space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setPreviewDoc(null)}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+              isDark
+                ? 'bg-[#0f172a] border-slate-800 hover:border-slate-700 text-slate-200'
+                : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Unified Vault
+          </button>
+        </div>
+
+        <div className={`w-full rounded-2xl border overflow-hidden ${cardClass}`}>
+          <div className={`px-6 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50/80'}`}>
+            <div>
+              <h3 className="text-base font-bold">{previewDoc.title}</h3>
+              <p className={`text-[11px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {previewDoc.id} · Submitted by {previewDoc.ownerName} ({previewDoc.ownerRoleName})
+              </p>
+            </div>
+            <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadge(previewDoc.verificationStatus, isDark)}`}>
+              {previewDoc.verificationStatus}
+            </span>
+          </div>
+
+          <div className="p-6 space-y-5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Category</span>
+                <div className="font-semibold mt-0.5">{previewDoc.category}</div>
+              </div>
+              <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Reference Number</span>
+                <div className="font-mono mt-0.5">{previewDoc.referenceNumber || '—'}</div>
+              </div>
+              <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Issuing Authority</span>
+                <div className="font-medium mt-0.5">{previewDoc.issuingAuthority || '—'}</div>
+              </div>
+              <div className={`p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Submitted By</span>
+                <div className="font-medium mt-0.5">{previewDoc.ownerName}</div>
+              </div>
+            </div>
+
+            {previewDoc.notes && (
+              <div>
+                <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Uploader Notes:</span>
+                <p className={`mt-1 p-3 rounded-xl border ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                  {previewDoc.notes}
+                </p>
+              </div>
+            )}
+
+            <div className={`rounded-xl border p-4 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-semibold">{previewDoc.fileName}</span>
+                {previewDoc.fileDataUrl && (
+                  <a
+                    href={previewDoc.fileDataUrl}
+                    download={previewDoc.fileName}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold"
+                  >
+                    Download File
+                  </a>
+                )}
+              </div>
+              {previewDoc.fileDataUrl && previewDoc.fileType?.startsWith('image/') && (
+                <img
+                  src={previewDoc.fileDataUrl}
+                  alt={previewDoc.title}
+                  className="max-h-80 rounded-lg mx-auto object-contain"
+                />
+              )}
+              {previewDoc.fileDataUrl && previewDoc.fileType === 'application/pdf' && (
+                <iframe
+                  src={previewDoc.fileDataUrl}
+                  title={previewDoc.title}
+                  className="w-full h-80 rounded-lg border-0 bg-white"
+                />
+              )}
+              {!previewDoc.fileDataUrl && (
+                <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  File metadata stored ({(previewDoc.fileSize / 1024).toFixed(1)} KB). Inline preview is available for files up to 1.5 MB.
+                </p>
+              )}
+            </div>
+
+            {(previewDoc.ownerId !== user?.id || user?.role === 'admin') && (
+              <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
+                <div className="font-bold">Verification Decision & Remarks</div>
+                <input
+                  type="text"
+                  value={remarksInput}
+                  onChange={(e) => setRemarksInput(e.target.value)}
+                  placeholder="Enter official verification remarks or rejection reason..."
+                  className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyAction(previewDoc.id, 'Verified')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Verify
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyAction(previewDoc.id, 'Under Review')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    Under Review
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyAction(previewDoc.id, 'Needs Resubmission')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    Request Resubmission
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleVerifyAction(previewDoc.id, 'Rejected')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    Reject
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(previewDoc.history) && previewDoc.history.length > 0 && (
+              <div>
+                <div className="font-bold mb-2">Verification Audit Trail</div>
+                <div className="space-y-1.5">
+                  {previewDoc.history.map((h, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2 ${
+                        isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      <div>
+                        <span className="font-semibold">{h.action}</span> by {h.by} ({h.role})
+                        {h.remarks ? ` — ${h.remarks}` : ''}
+                      </div>
+                      <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
+                        {new Date(h.at).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -677,169 +848,6 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
           </div>
         )}
       </div>
-      )}
-
-      {/* Inspect & Verify Modal */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sv-backdrop-enter">
-          <div className={`sv-modal-enter w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden max-h-[90vh] flex flex-col ${cardClass}`}>
-            <div className={`px-5 py-4 border-b flex items-center justify-between ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
-              <div>
-                <h3 className="text-sm font-bold">{previewDoc.title}</h3>
-                <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {previewDoc.id} · Submitted by {previewDoc.ownerName} ({previewDoc.ownerRoleName})
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className={`p-1.5 rounded-lg ${isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-slate-100 text-slate-500'}`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Category:</span>
-                  <div className="font-semibold mt-0.5">{previewDoc.category}</div>
-                </div>
-                <div>
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Current Status:</span>
-                  <div className="mt-0.5">
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getStatusBadge(previewDoc.verificationStatus, isDark)}`}>
-                      {previewDoc.verificationStatus}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Reference Number:</span>
-                  <div className="font-mono mt-0.5">{previewDoc.referenceNumber || '—'}</div>
-                </div>
-                <div>
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Issuing Authority:</span>
-                  <div className="font-medium mt-0.5">{previewDoc.issuingAuthority || '—'}</div>
-                </div>
-              </div>
-
-              {previewDoc.notes && (
-                <div>
-                  <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Uploader Notes:</span>
-                  <p className="mt-1 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800">{previewDoc.notes}</p>
-                </div>
-              )}
-
-              {/* File Preview */}
-              <div className={`rounded-xl border p-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold">{previewDoc.fileName}</span>
-                  {previewDoc.fileDataUrl && (
-                    <a
-                      href={previewDoc.fileDataUrl}
-                      download={previewDoc.fileName}
-                      className="text-blue-500 hover:underline font-semibold"
-                    >
-                      Download File
-                    </a>
-                  )}
-                </div>
-                {previewDoc.fileDataUrl && previewDoc.fileType?.startsWith('image/') && (
-                  <img
-                    src={previewDoc.fileDataUrl}
-                    alt={previewDoc.title}
-                    className="max-h-64 rounded-lg mx-auto object-contain"
-                  />
-                )}
-                {previewDoc.fileDataUrl && previewDoc.fileType === 'application/pdf' && (
-                  <iframe
-                    src={previewDoc.fileDataUrl}
-                    title={previewDoc.title}
-                    className="w-full h-64 rounded-lg border-0"
-                  />
-                )}
-                {!previewDoc.fileDataUrl && (
-                  <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    File metadata stored ({(previewDoc.fileSize / 1024).toFixed(1)} KB). Inline preview is available for files up to 1.5 MB.
-                  </p>
-                )}
-              </div>
-
-              {/* Verifier Actions (for documents not owned by current user, or for Admin) */}
-              {(previewDoc.ownerId !== user?.id || user?.role === 'admin') && (
-                <div className={`rounded-xl border p-4 space-y-3 ${isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'}`}>
-                  <div className="font-bold">Verification Decision & Remarks</div>
-                  <input
-                    type="text"
-                    value={remarksInput}
-                    onChange={(e) => setRemarksInput(e.target.value)}
-                    placeholder="Enter official verification remarks or rejection reason..."
-                    className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none ${inputClass}`}
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyAction(previewDoc.id, 'Verified')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Verify
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyAction(previewDoc.id, 'Under Review')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      Under Review
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyAction(previewDoc.id, 'Needs Resubmission')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold"
-                    >
-                      <ShieldAlert className="w-3.5 h-3.5" />
-                      Request Resubmission
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleVerifyAction(previewDoc.id, 'Rejected')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Audit History */}
-              {Array.isArray(previewDoc.history) && previewDoc.history.length > 0 && (
-                <div>
-                  <div className="font-bold mb-2">Verification Audit Trail</div>
-                  <div className="space-y-1.5">
-                    {previewDoc.history.map((h, idx) => (
-                      <div
-                        key={idx}
-                        className={`p-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2 ${
-                          isDark ? 'border-slate-800 bg-[#0b1120]' : 'border-slate-200 bg-slate-50'
-                        }`}
-                      >
-                        <div>
-                          <span className="font-semibold">{h.action}</span> by {h.by} ({h.role})
-                          {h.remarks ? ` — ${h.remarks}` : ''}
-                        </div>
-                        <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
-                          {new Date(h.at).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   )

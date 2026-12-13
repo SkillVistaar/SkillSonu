@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import {
   AlertTriangle,
+  ArrowLeft,
   Ban,
   CheckCircle2,
   Download,
@@ -178,6 +179,222 @@ export default function AdminUsersSection() {
   const viewSections = viewingUser
     ? (ROLE_SIGNUP_SCHEMAS[viewingUser.role] || []).filter((s) => s.id !== 'credentials')
     : []
+
+  if (viewingUser) {
+    return (
+      <div className="sv-page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setViewingUser(null)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to All Platform Users
+          </button>
+          <div className="text-xs font-mono text-blue-400">
+            {viewingUser.id} · {viewingUser.roleName}
+          </div>
+        </div>
+
+        <div className="w-full bg-[#0b1120] border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold text-white">{getUserDisplayName(viewingUser)}</h3>
+              <div className="text-xs text-slate-400 mt-0.5">{viewingUser.roleName}</div>
+            </div>
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              {viewingUser.status || 'Active'}
+            </span>
+          </div>
+
+          <div className="p-6 space-y-5 text-xs">
+            <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <div className="text-slate-400">Unified Username</div>
+                <div className="font-bold text-blue-400 mt-0.5">
+                  <UsernameBadge username={viewingUser.username} role={viewingUser.role} />
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-400">Verified Email</div>
+                <div className="font-semibold text-white mt-0.5">{viewingUser.email}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Verified Mobile</div>
+                <div className="font-semibold text-white mt-0.5">+91 {viewingUser.mobile}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Account Status</div>
+                <div className="font-semibold text-emerald-400 mt-0.5">{viewingUser.status || 'Active'}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Registered At</div>
+                <div className="font-mono text-slate-300 mt-0.5">{viewingUser.createdAt?.slice(0, 19).replace('T', ' ')}</div>
+              </div>
+              <div>
+                <div className="text-slate-400">Last Updated</div>
+                <div className="font-mono text-slate-300 mt-0.5">{viewingUser.updatedAt ? viewingUser.updatedAt.slice(0, 19).replace('T', ' ') : '—'}</div>
+              </div>
+            </div>
+
+            {Array.isArray(viewingUser.warnings) && viewingUser.warnings.length > 0 && (
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4" />
+                  <span>Official Warnings ({viewingUser.warnings.length})</span>
+                </div>
+                {viewingUser.warnings.map((w) => (
+                  <div key={w.id} className="text-xs text-amber-200 flex items-center justify-between gap-2">
+                    <span>• {w.reason}</span>
+                    <span className="font-mono text-[10px] text-amber-300/80">{w.issuedAt?.slice(0, 10)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {viewSections.map((sec) => {
+              const visibleFields = sec.fields.filter(
+                (f) => !f.showIf || f.showIf(viewingUser.profile || {})
+              )
+              return (
+                <div key={sec.id} className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 space-y-3">
+                  <h4 className="text-sm font-bold text-white border-b border-slate-800 pb-2">
+                    {sec.title}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {visibleFields.map((field) => {
+                      const rawVal = viewingUser.profile?.[field.name]
+                      const isDoc = field.type === 'file'
+                      const docDataUrl = isDoc && typeof rawVal === 'object' ? rawVal?.dataUrl : ''
+                      const docName = isDoc && typeof rawVal === 'object' ? rawVal?.name : ''
+                      const docType = isDoc && typeof rawVal === 'object' ? rawVal?.type : ''
+                      const isPdf = docType === 'application/pdf' || docName?.toLowerCase().endsWith('.pdf')
+                      const isImage = docType?.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(docName || '')
+                      const previewUrl = docDataUrl ? (isPdf ? dataUrlToBlobUrl(docDataUrl) : docDataUrl) : ''
+
+                      return (
+                        <div
+                          key={field.name}
+                          className={`p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5 ${
+                            isDoc && rawVal?.name ? 'sm:col-span-2' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-[11px] text-slate-400">{field.label}</div>
+                              <div className="mt-0.5 font-semibold text-slate-100 break-words flex items-center gap-1.5">
+                                {isDoc && rawVal?.name && <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                                <span>{formatOfficialValue(rawVal)}</span>
+                              </div>
+                            </div>
+                            {previewUrl && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <a
+                                  href={previewUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  Open
+                                </a>
+                                <a
+                                  href={docDataUrl}
+                                  download={docName}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-[11px] font-semibold text-white"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  Download
+                                </a>
+                              </div>
+                            )}
+                          </div>
+
+                          {previewUrl && isImage && (
+                            <img
+                              src={previewUrl}
+                              alt={docName}
+                              className="max-h-72 rounded-lg mx-auto object-contain border border-slate-800"
+                            />
+                          )}
+                          {previewUrl && isPdf && (
+                            <iframe
+                              src={previewUrl}
+                              title={docName}
+                              className="w-full h-72 rounded-lg border border-slate-800 bg-white"
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+
+            {(() => {
+              const userVaultDocs = getVaultDocuments().filter((d) => d.ownerId === viewingUser.id)
+              if (userVaultDocs.length === 0) return null
+              return (
+                <div className="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 space-y-3">
+                  <h4 className="text-sm font-bold text-white border-b border-slate-800 pb-2">
+                    Unified Vault Documents ({userVaultDocs.length})
+                  </h4>
+                  <div className="space-y-3">
+                    {userVaultDocs.map((vd) => {
+                      const isPdf = vd.fileType === 'application/pdf' || vd.fileName?.toLowerCase().endsWith('.pdf')
+                      const isImage = vd.fileType?.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(vd.fileName || '')
+                      const previewUrl = vd.fileDataUrl ? (isPdf ? dataUrlToBlobUrl(vd.fileDataUrl) : vd.fileDataUrl) : ''
+                      return (
+                        <div key={vd.id} className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-white">{vd.title}</div>
+                              <div className="text-[11px] text-slate-400 font-mono">
+                                {vd.fileName} · {vd.category} · {vd.verificationStatus}
+                              </div>
+                            </div>
+                            {previewUrl && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <a
+                                  href={previewUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  Open
+                                </a>
+                                <a
+                                  href={vd.fileDataUrl}
+                                  download={vd.fileName}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-[11px] font-semibold text-white"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  Download
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                          {previewUrl && isImage && (
+                            <img src={previewUrl} alt={vd.fileName} className="max-h-72 rounded-lg mx-auto object-contain border border-slate-800" />
+                          )}
+                          {previewUrl && isPdf && (
+                            <iframe src={previewUrl} title={vd.fileName} className="w-full h-72 rounded-lg border border-slate-800 bg-white" />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })()}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
