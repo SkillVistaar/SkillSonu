@@ -95,10 +95,34 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
     user?.role === 'government' && user?.profile?.adminTier === 'Local Government'
       ? rawNavItems.filter((item) => item.id !== 'verifications')
       : rawNavItems
-  const [activeNav, setActiveNav] = useState(navItems[0]?.id || 'overview')
+  const navStorageKey = `sv_user_active_nav_${user?.id || user?.role || 'user'}`
+
+  const [activeNav, setActiveNavState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(navStorageKey)
+      if (saved && navItems.some((item) => item.id === saved)) {
+        return saved
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return navItems[0]?.id || 'overview'
+  })
+
+  const setActiveNav = (navId) => {
+    setActiveNavState(navId)
+    try {
+      sessionStorage.setItem(navStorageKey, navId)
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   useEffect(() => {
-    setActiveNav(navItems[0]?.id || 'overview')
+    setActiveNavState((prev) => {
+      if (navItems.some((item) => item.id === prev)) return prev
+      return navItems[0]?.id || 'overview'
+    })
   }, [user?.role])
 
   useEffect(() => {

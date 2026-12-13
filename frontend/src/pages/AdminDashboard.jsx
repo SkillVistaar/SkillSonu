@@ -17,8 +17,29 @@ const ADMIN_NAV = [
   { id: 'activity', label: 'Action History', icon: History },
 ]
 
+const ADMIN_NAV_KEY = 'sv_admin_active_nav'
+
 export default function AdminDashboard({ adminUser, onSignOut, onBackPortal }) {
-  const [activeNav, setActiveNav] = useState('overview')
+  const [activeNav, setActiveNavState] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(ADMIN_NAV_KEY)
+      if (saved && ADMIN_NAV.some((item) => item.id === saved)) {
+        return saved
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return 'overview'
+  })
+
+  const setActiveNav = (navId) => {
+    setActiveNavState(navId)
+    try {
+      sessionStorage.setItem(ADMIN_NAV_KEY, navId)
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   return (
     <DashboardShell
