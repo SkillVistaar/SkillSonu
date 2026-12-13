@@ -28,6 +28,7 @@ export default function PendingVerificationPage({
   const [checking, setChecking] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [uploadingDoc, setUploadingDoc] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
 
   const verificationStatus = getAccountVerificationStatus(user)
   const isRejected = verificationStatus === 'Rejected'
@@ -119,7 +120,7 @@ export default function PendingVerificationPage({
           </button>
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => setConfirmSignOut(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -250,6 +251,45 @@ export default function PendingVerificationPage({
           </div>
         </div>
       </main>
+
+      {/* Sign Out Confirmation Modal */}
+      {confirmSignOut && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sv-backdrop-enter">
+          <div className="sv-modal-enter w-full max-w-sm rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                <LogOut className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold">Confirm Sign Out</h3>
+                <p className="text-xs text-slate-500">{user?.email || user?.username}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Are you sure you want to sign out of your SkillVistaar session?
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmSignOut(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmSignOut(false)
+                  onSignOut()
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

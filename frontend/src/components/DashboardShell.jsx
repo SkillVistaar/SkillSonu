@@ -26,6 +26,7 @@ export default function DashboardShell({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [sidebarHovered, setSidebarHovered] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
   const [sidebarPinned, setSidebarPinned] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_PIN_KEY) === 'true'
@@ -275,7 +276,7 @@ export default function DashboardShell({
 
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={() => setConfirmSignOut(true)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
               isDark
                 ? 'bg-rose-600/20 hover:bg-rose-600/30 border-rose-500/30 text-rose-300'
@@ -331,6 +332,63 @@ export default function DashboardShell({
           </div>
         </main>
       </div>
+
+      {/* Sign Out Confirmation Modal */}
+      {confirmSignOut && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs sv-backdrop-enter">
+          <div
+            className={`sv-modal-enter w-full max-w-sm rounded-2xl border shadow-2xl p-6 space-y-4 ${
+              isDark
+                ? 'bg-[#0f172a] border-slate-800 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  isDark
+                    ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                    : 'bg-rose-50 text-rose-600 border border-rose-200'
+                }`}
+              >
+                <LogOut className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold">Confirm Sign Out</h3>
+                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {user?.email || user?.username}
+                </p>
+              </div>
+            </div>
+            <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              Are you sure you want to sign out of your SkillVistaar session?
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmSignOut(false)}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+                  isDark
+                    ? 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmSignOut(false)
+                  onSignOut()
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

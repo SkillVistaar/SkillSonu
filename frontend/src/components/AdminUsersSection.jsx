@@ -516,14 +516,14 @@ export default function AdminUsersSection() {
 
       {/* Delete User Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-[#0b1120] border border-slate-800 rounded-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs sv-backdrop-enter">
+          <div className="sv-modal-enter w-full max-w-md bg-[#0b1120] border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Trash2 className="w-4 h-4 text-rose-400" />
               <span>Delete User Permanently</span>
             </h3>
-            <p className="text-xs text-slate-300">
-              Are you sure you want to delete <span className="font-mono font-bold text-rose-400">{deleteTarget.username}</span> ({deleteTarget.email}) from SkillVistaar? This action cannot be undone.
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Are you sure you want to delete <span className="font-mono font-bold text-rose-400">{deleteTarget.username}</span> ({deleteTarget.email}) permanently from the database and platform? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteTarget(null)} className="px-3.5 py-2 rounded-xl border border-slate-700 text-xs text-slate-300">
