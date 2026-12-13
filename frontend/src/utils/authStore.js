@@ -1,4 +1,5 @@
 import { logUserActivity } from './activityStore'
+import { releaseUnifiedUsername } from './usernameSystem'
 import { VERIFICATION_REQUIRED_ROLES, canVerifyAccount } from './verificationRules'
 
 const ACCOUNTS_KEY = 'sv_user_accounts'
@@ -328,11 +329,25 @@ export function authenticateUser(identifier, password, remember = true) {
 }
 
 export async function authenticateUserAsync(identifier, password, remember = true) {
-  const localResult = authenticateUser(identifier, password, remember)
-  if (localResult.ok) return localResult
+  const rawId = normalizeIdentifier(identifier)
+  const idWithAt = rawId.startsWith('@') ? rawId : `@${rawId}`
+  const idPhone = normalizePhone(identifier)
+
+  // Always check Super Admin locally
+  const isAdminMatch =
+    rawId === ADMIN_ACCOUNT.email ||
+    rawId === ADMIN_ACCOUNT.username ||
+    idWithAt === `@${ADMIN_ACCOUNT.username}` ||
+    (idPhone.length === 10 && idPhone === ADMIN_ACCOUNT.mobile)
+
+  if (isAdminMatch) {
+    return authenticateUser(identifier, password, remember)
+  }
 
   const apiBase = getApiBaseUrl()
-  if (!apiBase) return localResult
+  if (!apiBase) {
+    return authenticateUser(identifier, password, remember)
+  }
 
   try {
     const res = await fetch(`${apiBase}/api/users/login`, {
@@ -340,7 +355,31 @@ export async function authenticateUserAsync(identifier, password, remember = tru
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier, password }),
     })
-    if (!res.ok) return localResult
+    if (res.status === 401) {
+      // Backend rejected login (wrong password or account deleted from DB) — clear any stale local copy
+      const stale = readAccounts().find(
+        (a) =>
+          normalizeIdentifier(a.email) === rawId ||
+          normalizeIdentifier(a.username) === rawId ||
+          normalizeIdentifier(a.username) === idWithAt ||
+          (idPhone.length === 10 && normalizePhone(a.mobile) === idPhone)
+      )
+      if (stale && stale.password === password) {
+        // Password matched stale local cache but backend says user no longer exists -> erase stale local data
+        eraseLocalUserFootprint(stale)
+        return {
+          ok: false,
+          error: 'This account has been deleted or no longer exists on the platform.',
+        }
+      }
+      return {
+        ok: false,
+        error: 'Invalid email, mobile number, username, or password.',
+      }
+    }
+    if (!res.ok) {
+      return authenticateUser(identifier, password, remember)
+    }
     const remoteUser = await res.json()
     const session = {
       ...remoteUser,
@@ -367,7 +406,7 @@ export async function authenticateUserAsync(identifier, password, remember = tru
     })
     return { ok: true, user: session }
   } catch {
-    return localResult
+    return authenticateUser(identifier, password, remember)
   }
 }
 
@@ -482,14 +521,79 @@ export function warnUserAccount(userId, reason = 'Policy / Profile compliance wa
   return getAllRegisteredUsers()
 }
 
+function eraseLocalUserFootprint(targetUser) {
+  if (!targetUser) return
+  const userId = targetUser.id
+
+  // 1. Release username handle
+  if (targetUser.username) {
+    releaseUnifiedUsername(targetUser.username)
+  }
+
+  // 2. Remove from local accounts list
+  const nextAccounts = readAccounts().filter((acc) => acc.id !== userId)
+  writeAccounts(nextAccounts)
+
+  // 3. Erase user's vault documents, activity logs, notifications, approved records, and active session
+  try {
+    const vaultRaw = localStorage.getItem('sv_unified_vault_v1')
+    if (vaultRaw) {
+      const vaultList = JSON.parse(vaultRaw)
+      if (Array.isArray(vaultList)) {
+        localStorage.setItem(
+          'sv_unified_vault_v1',
+          JSON.stringify(vaultList.filter((d) => d.ownerId !== userId))
+        )
+        window.dispatchEvent(new Event('sv_vault_changed'))
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+
+  for (const mapKey of [
+    'sv_user_activity_log_v1',
+    'sv_notifications_v1',
+    'sv_notifications_read_v1',
+    'sv_notifications_dismissed_v1',
+    'sv_approved_records_v1',
+  ]) {
+    try {
+      const raw = localStorage.getItem(mapKey)
+      if (raw) {
+        const obj = JSON.parse(raw)
+        if (obj && typeof obj === 'object' && userId in obj) {
+          delete obj[userId]
+          localStorage.setItem(mapKey, JSON.stringify(obj))
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const active = getActiveSession()
+  if (active && active.id === userId) {
+    try {
+      localStorage.removeItem(SESSION_KEY)
+      sessionStorage.removeItem(SESSION_KEY)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
 export function deleteUserAccount(userId) {
   const target = readAccounts().find((acc) => acc.id === userId)
-  const updated = readAccounts().filter((acc) => acc.id !== userId)
-  writeAccounts(updated)
+  if (target) {
+    eraseLocalUserFootprint(target)
+  } else {
+    writeAccounts(readAccounts().filter((acc) => acc.id !== userId))
+  }
   logUserActivity(ADMIN_ACCOUNT.id, {
     actionType: 'ADMIN_DELETE_USER',
     title: 'Deleted Platform User',
-    description: `Removed account ${target?.username || target?.email || userId} from registry.`,
+    description: `Erased account ${target?.username || target?.email || userId} and all login details.`,
     category: 'Admin Control',
     targetNav: 'users',
     targetLabel: 'Open User Registry',
@@ -501,9 +605,44 @@ export function deleteUserAccount(userId) {
   })
   const apiBase = getApiBaseUrl()
   if (apiBase) {
-    fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}`, {
+    const emailParam = target?.email ? `?email=${encodeURIComponent(target.email)}` : ''
+    fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}${emailParam}`, {
       method: 'DELETE',
     }).catch(() => {})
+  }
+  return getAllRegisteredUsers()
+}
+
+export async function deleteUserAccountAsync(userId) {
+  const target = readAccounts().find((acc) => acc.id === userId)
+  if (target) {
+    eraseLocalUserFootprint(target)
+  } else {
+    writeAccounts(readAccounts().filter((acc) => acc.id !== userId))
+  }
+  logUserActivity(ADMIN_ACCOUNT.id, {
+    actionType: 'ADMIN_DELETE_USER',
+    title: 'Deleted Platform User',
+    description: `Erased account ${target?.username || target?.email || userId} and all login details from platform and database.`,
+    category: 'Admin Control',
+    targetNav: 'users',
+    targetLabel: 'Open User Registry',
+    metadata: {
+      deletedUserId: userId,
+      deletedUser: target?.username || target?.email || userId,
+      role: target?.roleName || target?.role || '—',
+    },
+  })
+  const apiBase = getApiBaseUrl()
+  if (apiBase) {
+    try {
+      const emailParam = target?.email ? `?email=${encodeURIComponent(target.email)}` : ''
+      await fetch(`${apiBase}/api/admin/users/${encodeURIComponent(userId)}${emailParam}`, {
+        method: 'DELETE',
+      })
+    } catch {
+      // Ignore network failure
+    }
   }
   return getAllRegisteredUsers()
 }
@@ -523,31 +662,22 @@ export async function syncUsersFromBackend() {
       return { users: getAllRegisteredUsers(), backendStatus: 'error', apiBase }
     }
 
+    // Backend DB is the authoritative source of truth:
+    // erase any stale local accounts that were deleted from the database.
     const localUsers = readAccounts()
-    const remoteKeys = new Set(remoteUsers.map((u) => u.email || u.username || u.id))
+    const remoteIds = new Set(remoteUsers.map((u) => u.id))
+    const remoteEmails = new Set(remoteUsers.map((u) => normalizeIdentifier(u.email)))
     for (const localU of localUsers) {
-      const k = localU.email || localU.username || localU.id
-      if (!remoteKeys.has(k) && localU.password) {
-        fetch(`${apiBase}/api/users/signup`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(localU),
-        }).catch(() => {})
+      if (!remoteIds.has(localU.id) && !remoteEmails.has(normalizeIdentifier(localU.email))) {
+        eraseLocalUserFootprint(localU)
       }
     }
 
-    const byKey = new Map()
-    for (const u of localUsers) {
-      byKey.set(u.email || u.username || u.id, u)
-    }
-    for (const u of remoteUsers) {
-      byKey.set(u.email || u.username || u.id, u)
-    }
-    const merged = Array.from(byKey.values()).sort((a, b) =>
+    const sorted = [...remoteUsers].sort((a, b) =>
       String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
     )
-    writeAccounts(merged, false)
-    return { users: merged, backendStatus: 'connected', apiBase }
+    writeAccounts(sorted, false)
+    return { users: sorted, backendStatus: 'connected', apiBase }
   } catch {
     return { users: getAllRegisteredUsers(), backendStatus: 'offline', apiBase }
   }

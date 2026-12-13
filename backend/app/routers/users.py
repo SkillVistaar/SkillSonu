@@ -240,8 +240,15 @@ def admin_update_status(user_uid: str, payload: UserStatusPayload, db: Session =
 
 
 @router.delete("/api/admin/users/{user_uid}")
-def admin_delete_user(user_uid: str, db: Session = Depends(get_db)):
+def admin_delete_user(
+    user_uid: str,
+    email: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
     user = db.query(models.PlatformUser).filter(models.PlatformUser.user_uid == user_uid).first()
+    if not user and email:
+        clean_email = email.strip().lower()
+        user = db.query(models.PlatformUser).filter(models.PlatformUser.email == clean_email).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     db.delete(user)

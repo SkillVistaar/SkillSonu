@@ -105,6 +105,24 @@ export function registerUnifiedUsername(roleId, rawHandle) {
   return full
 }
 
+export function releaseUnifiedUsername(username = '') {
+  const clean = String(username || '').trim().toLowerCase()
+  if (!clean) return
+  const withAt = clean.startsWith('@') ? clean : `@${clean}`
+  const withoutAt = clean.startsWith('@') ? clean.slice(1) : clean
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    const list = Array.isArray(saved) ? saved : []
+    const next = list.filter((u) => {
+      const low = String(u || '').toLowerCase()
+      return low !== clean && low !== withAt && low !== withoutAt
+    })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 /**
  * Generates up to 3 available organized handle suggestions from a seed string.
  */

@@ -16,7 +16,7 @@ import LoadingRing from './LoadingRing'
 import { USER_TYPES } from '../data/userTypes'
 import { ROLE_SIGNUP_SCHEMAS } from '../data/signupSchemas'
 import {
-  deleteUserAccount,
+  deleteUserAccountAsync,
   getAllRegisteredUsers,
   syncUsersFromBackend,
   updateUserAccountStatus,
@@ -138,15 +138,17 @@ export default function AdminUsersSection() {
     setWarningReason('')
   }
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return
-    const updated = deleteUserAccount(deleteTarget.id)
-    setUsers(updated)
-    if (viewingUser?.id === deleteTarget.id) {
+    const targetName = deleteTarget.username
+    const targetId = deleteTarget.id
+    setDeleteTarget(null)
+    if (viewingUser?.id === targetId) {
       setViewingUser(null)
     }
-    setActionNotice(`Deleted ${deleteTarget.username} from platform.`)
-    setDeleteTarget(null)
+    const updated = await deleteUserAccountAsync(targetId)
+    setUsers(updated)
+    setActionNotice(`Erased ${targetName} and all login details from platform and database.`)
   }
 
   const viewSections = viewingUser
