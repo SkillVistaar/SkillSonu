@@ -11,6 +11,7 @@ import {
   History,
   Landmark,
   School,
+  Search,
   ShieldCheck,
   UserCheck,
   Users,
@@ -23,6 +24,7 @@ import ActivityHistorySection from '../components/ActivityHistorySection'
 import PendingVerificationPage from '../components/PendingVerificationPage'
 import AccountVerificationSection from '../components/AccountVerificationSection'
 import ApprovedSection from '../components/ApprovedSection'
+import PublicAccountsSection from '../components/PublicAccountsSection'
 import { isAccountVerified } from '../utils/verificationRules'
 import { verifyActiveSessionStillExistsAsync } from '../utils/authStore'
 import CandidateDashboard from './dashboards/CandidateDashboard'
@@ -42,12 +44,14 @@ const DASHBOARD_BY_ROLE = {
 const NAV_BY_ROLE = {
   candidate: [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
     { id: 'vault', label: 'Unified Vault', icon: ShieldCheck },
     { id: 'activity', label: 'Action History', icon: History },
   ],
   trainer: [
     { id: 'overview', label: 'Faculty Overview', icon: Activity },
+    { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'batches', label: 'Batches & Courses', icon: BookOpen },
     { id: 'assessments', label: 'ToT & Assessments', icon: CheckSquare },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
@@ -57,6 +61,7 @@ const NAV_BY_ROLE = {
   ],
   employer: [
     { id: 'overview', label: 'Enterprise Overview', icon: Activity },
+    { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'jobs', label: 'Job Postings & Hiring', icon: Briefcase },
     { id: 'compliance', label: 'Statutory Documents', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
@@ -67,6 +72,7 @@ const NAV_BY_ROLE = {
   ],
   institute: [
     { id: 'overview', label: 'Campus Overview', icon: Activity },
+    { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'programs', label: 'Programs & Batches', icon: School },
     { id: 'accreditation', label: 'Affiliation & Orders', icon: FileCheck2 },
     { id: 'portfolio', label: 'My Portfolio', icon: FileText },
@@ -77,6 +83,7 @@ const NAV_BY_ROLE = {
   ],
   government: [
     { id: 'overview', label: 'Jurisdiction Overview', icon: Landmark },
+    { id: 'public_search', label: 'Public Search', icon: Search },
     { id: 'verifications', label: 'Account Verifications', icon: UserCheck },
     { id: 'schemes', label: 'Schemes & Oversight', icon: Award },
     { id: 'approvals', label: 'Institution Requests', icon: Users },
@@ -170,7 +177,13 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
       onBackHome={onBackHome}
       onSignOut={onSignOut}
     >
-      {activeNav === 'portfolio' ? (
+      {activeNav === 'public_search' ? (
+        <PublicAccountsSection
+          user={user}
+          theme="light"
+          onSessionUpdate={onSessionUpdate}
+        />
+      ) : activeNav === 'portfolio' ? (
         <UserPortfolioSection user={user} onSessionUpdate={onSessionUpdate} />
       ) : activeNav === 'vault' ? (
         <UnifiedVaultSection user={user} theme="light" />
