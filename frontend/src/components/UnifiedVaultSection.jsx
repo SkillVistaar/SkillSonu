@@ -24,7 +24,7 @@ import {
   updateVaultVerification,
   uploadVaultDocument,
 } from '../utils/vaultStore'
-import { getAllRegisteredUsers } from '../utils/authStore'
+import { getAllRegisteredUsers, syncUsersFromBackend } from '../utils/authStore'
 import { canVerifyAccount, getAccountVerificationStatus } from '../utils/verificationRules'
 import AccountVerificationSection from './AccountVerificationSection'
 
@@ -82,7 +82,7 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
   const [selectedFile, setSelectedFile] = useState(null)
   const [fileError, setFileError] = useState('')
 
-  const reloadVault = useCallback(() => {
+  const reloadVault = useCallback(async () => {
     const fresh = getVaultDocumentsForViewer(user)
     setVaultData(fresh)
     setEligibleAccounts(
@@ -93,7 +93,11 @@ export default function UnifiedVaultSection({ user, theme = 'light' }) {
       const all = [...fresh.myDocuments, ...fresh.verifyQueue]
       return all.find((d) => d.id === prev.id) || null
     })
-  }, [user])
+    if (canVerifyAccounts) {
+      const { users: synced } = await syncUsersFromBackend()
+      setEligibleAccounts(synced.filter((u) => canVerifyAccount(user, u)))
+    }
+  }, [user, canVerifyAccounts])
 
   useEffect(() => {
     reloadVault()

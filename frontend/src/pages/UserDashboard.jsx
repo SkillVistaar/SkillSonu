@@ -26,7 +26,7 @@ import AccountVerificationSection from '../components/AccountVerificationSection
 import ApprovedSection from '../components/ApprovedSection'
 import PublicAccountsSection from '../components/PublicAccountsSection'
 import { isAccountVerified } from '../utils/verificationRules'
-import { verifyActiveSessionStillExistsAsync } from '../utils/authStore'
+import { syncUsersFromBackend, verifyActiveSessionStillExistsAsync } from '../utils/authStore'
 import CandidateDashboard from './dashboards/CandidateDashboard'
 import TrainerDashboard from './dashboards/TrainerDashboard'
 import EmployerDashboard from './dashboards/EmployerDashboard'
@@ -139,8 +139,11 @@ export default function UserDashboard({ user, onSessionUpdate, onSignOut, onBack
       if (cancelled) return
       if (!res.valid) {
         onSignOut()
-      } else if (res.session && onSessionUpdate) {
-        onSessionUpdate(res.session)
+      } else if (res.session) {
+        if (onSessionUpdate) onSessionUpdate(res.session)
+        if (res.session.role === 'government' && isAccountVerified(res.session)) {
+          syncUsersFromBackend()
+        }
       }
     }
     checkSession()
